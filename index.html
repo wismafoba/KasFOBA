@@ -1027,7 +1027,7 @@
         // =========================================================
         // KONFIGURASI API & CSV (Silakan ganti URL Web App Anda)
         // =========================================================
-        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbxssznZtmEIJSBPR4w_uWUQ5_tZjXZ7ibIOmed0YrLNuiDaeUbps75QQHHoPnFbvyLd/exec';
+        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbx8pwKwwlDt6s2jV1y07BT7R8QhJBO9pKo9vjZjLIu6cbl7hyvYnUh7ovvGfb0fUM-K/exec';
         const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSe0T3Q9QnHBcEFWsw3xTtsyVUOnEcFC1AqKcHqo20xlYVtnEvldbo8vXIg5imCj8DnQo3eiy4TrU4C/pub?gid=943561267&single=true&output=csv'; // Opsional: Isi link CSV Google Sheets terpublikasi
 
         const SESSION_KEY = 'kas_foba_auth_session_v1';
@@ -1132,6 +1132,25 @@
             }
             const num = Math.abs(parseFloat(cleaned));
             return Number.isFinite(num) ? Math.round(num) : 0;
+        }
+
+                function parseTimestampMs(raw) {
+            const s = String(raw || '').trim();
+            if (!s) return 0;
+            // Format Indonesia: dd/mm/yyyy HH:mm:ss atau dd-mm-yyyy HH:mm:ss
+            const dmy = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
+            if (dmy) {
+                const y = Number(dmy[3]);
+                const m = Number(dmy[2]) - 1;
+                const d = Number(dmy[1]);
+                const hh = Number(dmy[4] || 0);
+                const mm = Number(dmy[5] || 0);
+                const ss = Number(dmy[6] || 0);
+                const dt = new Date(y, m, d, hh, mm, ss);
+                return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+            }
+            const parsed = Date.parse(s);
+            return Number.isNaN(parsed) ? 0 : parsed;
         }
 
         function normalizeDateISO(raw) {
@@ -1795,6 +1814,7 @@
                     const idxAmt = findCol(['nominal', 'jumlah', 'amount', 'rp'], hasTimestamp ? 5 : 4);
                     const idxNote = findCol(['catatan', 'note', 'memo'], hasTimestamp ? 6 : 5);
 
+                    const idxTimestamp = findCol(['cap waktu', 'timestamp'], hasTimestamp ? 0 : -1);
                     const idxBorrower = findCol(['nama peminjam', 'peminjam', 'borrower'], 8);
                     const idxRecAmt = findCol(['nominal piutang'], 9);
                     const idxDue = findCol(['jatuh tempo', 'due'], 10);
@@ -1845,8 +1865,13 @@
                         const rowNote = (cols[idxNote] || '').trim();
                         if (amt > 0) {
                             const isKeluar = /keluar|out|debit|expense|pengeluaran/i.test(rawType);
+                            const rawTs = idxTimestamp >= 0 ? (cols[idxTimestamp] || '').trim() : '';
+                            const tsMs = parseTimestampMs(rawTs) || (parseTimestampMs(normalizeDateISO(cols[idxDate] || '')) + i);
                             parsed.push({
                                 id: `csv_${i}`,
+                                rowIndex: i,
+                                timestamp: rawTs,
+                                tsMs,
                                 date: normalizeDateISO(cols[idxDate] || ''),
                                 type: isKeluar ? 'keluar' : 'masuk',
                                 category: rawCat,
@@ -1959,7 +1984,14 @@
                 const matchCat = catFilter === 'ALL' || (tx.category || 'Umum').trim() === catFilter;
                 const matchText = !query || `${tx.title} ${tx.category} ${tx.note}`.toLowerCase().includes(query);
                 return matchType && matchMonth && matchCat && matchText;
-            }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            }).sort((a, b) => {
+                const aMs = a.tsMs || parseTimestampMs(a.timestamp) || parseTimestampMs(a.date);
+                const bMs = b.tsMs || parseTimestampMs(b.timestamp) || parseTimestampMs(b.date);
+                if (bMs !== aMs) return bMs - aMs;
+                const dCmp = (b.date || '').localeCompare(a.date || '');
+                if (dCmp !== 0) return dCmp;
+                return (b.rowIndex || 0) - (a.rowIndex || 0);
+            });
 
             if (badgeEl) badgeEl.textContent = `${filtered.length} transaksi`;
 
