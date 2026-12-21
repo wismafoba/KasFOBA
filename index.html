@@ -760,9 +760,8 @@
                     { id: 's7', date: `${ym}-20`, type: 'keluar', category: 'Listrik', title: 'Token Listrik Utama', note: 'PLN Prepaid', amount: 500000 }
                 ],
                 receivables: [
-                    { name: 'Ferriansyah', amount: 10500000, dueDate: '5 Desember 2027' },
-                    { name: 'Anshar', amount: 500000, dueDate: '-' },
-                    { name: 'Bang Pan', amount: 500000, dueDate: '-' }
+                    { name: 'Rizky Pratama', amount: 250000, dueDate: '30 Des 2026' },
+                    { name: 'Fajar Ramadhan', amount: 150000, dueDate: '05 Jan 2027' }
                 ]
             };
         }
@@ -770,11 +769,10 @@
         // =========================================================
         // FUNGSI BANTU UTAMA
         // =========================================================
-        function isPiutangRecord(category, type, title = '') {
+        function isPiutangRecord(category, type) {
             const c = String(category || '').trim().toLowerCase();
             const t = String(type || '').trim().toLowerCase();
-            const d = String(title || '').trim().toLowerCase();
-            return /piutang/.test(c) || /piutang/.test(t) || /\bpiutang\b/.test(d);
+            return /piutang/.test(c) || /piutang/.test(t);
         }
 
         function detectCSVDelimiter(sampleLine) {
@@ -947,10 +945,8 @@
                 if (rawTx) {
                     const parsed = JSON.parse(rawTx);
                     if (Array.isArray(parsed) && parsed.length > 0) {
-                        transactions = parsed;
-                        const parsedRec = rawRec ? (JSON.parse(rawRec) || []) : [];
-                        const isOldDemoRec = parsedRec.length === 2 && parsedRec.some(r => r.name === 'Rizky Pratama');
-                        sheetReceivables = (parsedRec.length > 0 && !isOldDemoRec) ? parsedRec : getSampleData().receivables;
+                        transactions = parsed.filter(t => !isPiutangRecord(t.category, t.type, t.title));
+                        sheetReceivables = rawRec ? (JSON.parse(rawRec) || []) : [];
                         return true;
                     }
                 }
@@ -1389,15 +1385,24 @@
                     const idxNote = findCol(['catatan', 'note', 'memo'], hasTimestamp ? 6 : 5);
 
                     const idxBorrower = findCol(['nama peminjam', 'peminjam', 'borrower'], 8);
-                    const idxRecAmt = headers.findIndex((h, i) => i > idxBorrower && (h.includes('nominal') || h.includes('jumlah') || h.includes('piutang'))) >= 0
-                        ? headers.findIndex((h, i) => i > idxBorrower && (h.includes('nominal') || h.includes('jumlah') || h.includes('piutang')))
-                        : idxBorrower + 1;
-                    const idxDue = headers.findIndex((h, i) => i > idxBorrower && (h.includes('jatuh tempo') || h.includes('due'))) >= 0
-                        ? headers.findIndex((h, i) => i > idxBorrower && (h.includes('jatuh tempo') || h.includes('due')))
-                        : idxBorrower + 2;
+                    const idxRecAmt = findCol(['nominal piutang'], 9);
+                    const idxDue = findCol(['jatuh tempo', 'due'], 10);
 
                     const parsed = [];
                     const parsedReceivables = [];
+                    const seenBorrowers = new Set();
+                    const addReceivableUnique = (name, amount, dueDate) => {
+                        const cleanName = String(name || '').replace(/^pinjaman\s+/i, '').trim();
+                        if (!cleanName || amount <= 0) return;
+                        const key = cleanName.toLowerCase();
+                        if (seenBorrowers.has(key)) return;
+                        seenBorrowers.add(key);
+                        parsedReceivables.push({
+                            name: cleanName,
+                            amount,
+                            dueDate: dueDate || '-'
+                        });
+                    };
                     for (let i = 1; i < lines.length; i++) {
                         const cols = parseCSVLine(lines[i], delim);
                         const rawType = String(cols[idxType] || '').trim();
@@ -1409,21 +1414,17 @@
                         const recAmt = parseAmountIndo(cols[idxRecAmt] || '0');
                         const dueDate = (cols[idxDue] || '').trim();
                         if (borrower && recAmt > 0 && !/nama peminjam/i.test(borrower)) {
-                            parsedReceivables.push({
-                                name: borrower,
-                                amount: recAmt,
-                                dueDate: dueDate || '-'
-                            });
+                            addReceivableUnique(borrower, recAmt, dueDate || '-');
                         }
 
-                        if (isPiutangRow) {
+                        if (isPiutangRow || /pinjaman/i.test(cols[idxTitle] || '')) {
                             const pAmt = parseAmountIndo(cols[idxAmt] || '0');
-                            if (pAmt > 0 && !borrower) {
-                                parsedReceivables.push({
-                                    name: (cols[idxTitle] || rawCat || 'Peminjam').trim(),
-                                    amount: pAmt,
-                                    dueDate: normalizeDateISO(cols[idxDate] || '') || '-'
-                                });
+                            if (pAmt > 0) {
+                                addReceivableUnique(
+                                    (cols[idxTitle] || borrower || rawCat || 'Peminjam').trim(),
+                                    pAmt,
+                                    dueDate && dueDate !== '-' ? dueDate : (normalizeDateISO(cols[idxDate] || '') || '-')
+                                );
                             }
                             continue;
                         }
@@ -1472,7 +1473,7 @@
             const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             const periodText = formatMonthYearIndo(currentYM);
 
-            const cashTxs = transactions.filter(tx => !/piutang/i.test(String(tx.category || '')) && !/piutang/i.test(String(tx.type || '')));
+            const cashTxs = transactions.filter(tx => !isPiutangRecord(tx.category, tx.type, tx.title));
             let allMasuk = 0, allKeluar = 0;
             cashTxs.forEach(tx => {
                 if (tx.type === 'masuk') allMasuk += tx.amount;
