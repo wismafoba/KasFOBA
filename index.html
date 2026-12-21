@@ -769,7 +769,20 @@
         // =========================================================
         // FUNGSI BANTU UTAMA
         // =========================================================
-        function parseCSVLine(line) {
+        function isPiutangRecord(category, type) {
+            const c = String(category || '').trim().toLowerCase();
+            const t = String(type || '').trim().toLowerCase();
+            return /piutang/.test(c) || /piutang/.test(t);
+        }
+
+        function detectCSVDelimiter(sampleLine) {
+            const line = String(sampleLine || '');
+            const commas = (line.match(/,/g) || []).length;
+            const semis = (line.match(/;/g) || []).length;
+            return semis > commas ? ';' : ',';
+        }
+
+        function parseCSVLine(line, delimiter = ',') {
             const result = [];
             let current = '';
             let inQuotes = false;
@@ -781,7 +794,7 @@
                     i++;
                 } else if (ch === '"') {
                     inQuotes = !inQuotes;
-                } else if (ch === ',' && !inQuotes) {
+                } else if (ch === delimiter && !inQuotes) {
                     result.push(current.trim());
                     current = '';
                 } else {
@@ -793,7 +806,25 @@
         }
 
         function parseAmountIndo(raw) {
-            const cleaned = String(raw || '').replace(/[^0-9,-]/g, '').replace(',', '.');
+            const s = String(raw || '').trim();
+            if (!s) return 0;
+            // Hapus prefix mata uang & spasi
+            let cleaned = s.replace(/rp/gi, '').replace(/[^0-9.,-]/g, '');
+            // Jika ada koma dan titik, anggap titik pemisah ribuan & koma desimal
+            if (cleaned.includes(',') && cleaned.includes('.')) {
+                cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+            } else if (cleaned.includes('.')) {
+                // Jika pola ribuan (misal 1.924.000 atau 10.500), hapus titik
+                if (/^-?\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+                    cleaned = cleaned.replace(/\./g, '');
+                }
+            } else if (cleaned.includes(',')) {
+                if (/^-?\d{1,3}(,\d{3})+$/.test(cleaned)) {
+                    cleaned = cleaned.replace(/,/g, '');
+                } else {
+                    cleaned = cleaned.replace(',', '.');
+                }
+            }
             const num = Math.abs(parseFloat(cleaned));
             return Number.isFinite(num) ? Math.round(num) : 0;
         }
@@ -1335,32 +1366,68 @@
                 const res = await fetch(`${GOOGLE_SHEET_CSV_URL}${sep}_t=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const csvText = await res.text();
-                if (csvText && csvText.includes(',')) {
+                const delim = detectCSVDelimiter(csvText.split(/\r?\n/)[0] || '');
+                if (csvText && (csvText.includes(',') || csvText.includes(';'))) {
                     const lines = csvText.trim().split(/\r?\n/).filter(Boolean);
-                    const headers = parseCSVLine(lines[0] || '').map(h => h.toLowerCase().trim());
+                    const rawHeaders = parseCSVLine(lines[0] || '', delim);
+                    const headers = rawHeaders.map(h => h.toLowerCase().trim());
                     const findCol = (names, fallback) => {
                         const idx = headers.findIndex(h => names.some(n => h.includes(n)));
                         return idx >= 0 ? idx : fallback;
                     };
-                    const idxDate = findCol(['tanggal', 'date', 'tgl'], 0);
-                    const idxType = findCol(['jenis', 'arus', 'tipe', 'type'], 1);
-                    const idxCat = findCol(['kategori', 'category'], 2);
-                    const idxTitle = findCol(['uraian', 'judul', 'keterangan', 'title'], 3);
-                    const idxAmt = findCol(['nominal', 'jumlah', 'amount', 'rp'], 4);
-                    const idxNote = findCol(['catatan', 'note', 'memo'], 5);
+                    // Mendukung format Form_Responses (A: Timestamp, B: Jenis, C: Tanggal, D: Kategori, E: Keterangan, F: Nominal)
+                    const hasTimestamp = headers.some(h => h.includes('cap waktu') || h.includes('timestamp'));
+                    const idxType = findCol(['jenis pencatatan', 'jenis', 'arus', 'tipe', 'type'], hasTimestamp ? 1 : 1);
+                    const idxDate = findCol(['tanggal', 'date', 'tgl'], hasTimestamp ? 2 : 0);
+                    const idxCat = findCol(['kategori', 'category'], hasTimestamp ? 3 : 2);
+                    const idxTitle = findCol(['keterangan', 'uraian', 'judul', 'title'], hasTimestamp ? 4 : 3);
+                    const idxAmt = findCol(['nominal', 'jumlah', 'amount', 'rp'], hasTimestamp ? 5 : 4);
+                    const idxNote = findCol(['catatan', 'note', 'memo'], hasTimestamp ? 6 : 5);
+
+                    const idxBorrower = findCol(['nama peminjam', 'peminjam', 'borrower'], 8);
+                    const idxRecAmt = findCol(['nominal piutang'], 9);
+                    const idxDue = findCol(['jatuh tempo', 'due'], 10);
 
                     const parsed = [];
+                    const parsedReceivables = [];
                     for (let i = 1; i < lines.length; i++) {
-                        const cols = parseCSVLine(lines[i]);
+                        const cols = parseCSVLine(lines[i], delim);
+                        const rawType = String(cols[idxType] || '').trim();
+                        const rawCat = (cols[idxCat] || 'Umum').trim() || 'Umum';
+                        const isPiutangRow = isPiutangRecord(rawCat, rawType);
+
+                        // Cek tabel piutang di kolom I/J/K (Nama Peminjam, Nominal, Jatuh Tempo)
+                        const borrower = (cols[idxBorrower] || '').trim();
+                        const recAmt = parseAmountIndo(cols[idxRecAmt] || '0');
+                        const dueDate = (cols[idxDue] || '').trim();
+                        if (borrower && recAmt > 0 && !/nama peminjam/i.test(borrower)) {
+                            parsedReceivables.push({
+                                name: borrower,
+                                amount: recAmt,
+                                dueDate: dueDate || '-'
+                            });
+                        }
+
+                        if (isPiutangRow) {
+                            const pAmt = parseAmountIndo(cols[idxAmt] || '0');
+                            if (pAmt > 0 && !borrower) {
+                                parsedReceivables.push({
+                                    name: (cols[idxTitle] || rawCat || 'Peminjam').trim(),
+                                    amount: pAmt,
+                                    dueDate: normalizeDateISO(cols[idxDate] || '') || '-'
+                                });
+                            }
+                            continue;
+                        }
+
                         const amt = parseAmountIndo(cols[idxAmt] || '0');
                         if (amt > 0) {
-                            const rawType = String(cols[idxType] || '');
                             const isKeluar = /keluar|out|debit|expense|pengeluaran/i.test(rawType);
                             parsed.push({
                                 id: `csv_${i}`,
                                 date: normalizeDateISO(cols[idxDate] || ''),
                                 type: isKeluar ? 'keluar' : 'masuk',
-                                category: (cols[idxCat] || 'Umum').trim() || 'Umum',
+                                category: rawCat,
                                 title: (cols[idxTitle] || 'Transaksi Kas').trim() || 'Transaksi Kas',
                                 note: (cols[idxNote] || '').trim(),
                                 amount: amt
@@ -1369,6 +1436,11 @@
                     }
                     if (parsed.length > 0) {
                         transactions = parsed;
+                    }
+                    if (parsedReceivables.length > 0) {
+                        sheetReceivables = parsedReceivables;
+                    }
+                    if (parsed.length > 0 || parsedReceivables.length > 0) {
                         saveCachedTransactions(transactions, sheetReceivables);
                     }
                 }
@@ -1392,13 +1464,14 @@
             const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
             const periodText = formatMonthYearIndo(currentYM);
 
+            const cashTxs = transactions.filter(tx => !/piutang/i.test(String(tx.category || '')) && !/piutang/i.test(String(tx.type || '')));
             let allMasuk = 0, allKeluar = 0;
-            transactions.forEach(tx => {
+            cashTxs.forEach(tx => {
                 if (tx.type === 'masuk') allMasuk += tx.amount;
                 else if (tx.type === 'keluar') allKeluar += tx.amount;
             });
 
-            const monthlyTxs = transactions.filter(tx => (tx.date || '').startsWith(currentYM));
+            const monthlyTxs = cashTxs.filter(tx => (tx.date || '').startsWith(currentYM));
             let mMasuk = 0, mKeluar = 0, cMasuk = 0, cKeluar = 0;
             monthlyTxs.forEach(tx => {
                 if (tx.type === 'masuk') { mMasuk += tx.amount; cMasuk++; }
@@ -1432,7 +1505,7 @@
             const catSel = document.getElementById('tx-category-filter');
             if (catSel) {
                 const prev = catSel.value || 'ALL';
-                const cats = Array.from(new Set(transactions.map(t => (t.category || 'Umum').trim()))).sort();
+                const cats = Array.from(new Set(transactions.filter(t => !isPiutangRecord(t.category, t.type)).map(t => (t.category || 'Umum').trim()))).sort();
                 catSel.innerHTML = `<option value="ALL">Semua Kategori</option>` + cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
                 catSel.value = cats.includes(prev) ? prev : 'ALL';
             }
@@ -1456,6 +1529,7 @@
             if (!listEl) return;
 
             const filtered = transactions.filter(tx => {
+                if (isPiutangRecord(tx.category, tx.type)) return false;
                 const matchType = typeFilter === 'ALL' || tx.type === typeFilter;
                 const matchMonth = monthFilter === 'ALL' || (tx.date || '').startsWith(monthFilter);
                 const matchCat = catFilter === 'ALL' || (tx.category || 'Umum').trim() === catFilter;
@@ -1474,6 +1548,11 @@
                 const isMasuk = tx.type === 'masuk';
                 const badgeCls = isMasuk ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-100';
                 const amtCls = isMasuk ? 'text-emerald-600' : 'text-rose-600';
+                const categoryLabel = (tx.category || 'Umum').trim() || 'Umum';
+                const subDetail = (tx.title || '').trim();
+                const subText = subDetail && subDetail.toLowerCase() !== categoryLabel.toLowerCase()
+                    ? `${formatDateIndo(tx.date)} &bull; ${escapeHTML(subDetail)}`
+                    : formatDateIndo(tx.date);
                 return `
                     <div class="flex items-center justify-between gap-3 py-2.5 px-1">
                         <div class="flex items-center gap-3 min-w-0">
@@ -1481,8 +1560,8 @@
                                 <i class="${getTransactionIcon(tx)}"></i>
                             </div>
                             <div class="min-w-0">
-                                <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(tx.title)}</div>
-                                <div class="text-[10px] text-slate-500 truncate mt-0.5">${formatDateIndo(tx.date)} &bull; ${escapeHTML(tx.category)}</div>
+                                <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(categoryLabel)}</div>
+                                <div class="text-[10px] text-slate-500 truncate mt-0.5">${subText}</div>
                             </div>
                         </div>
                         <div class="text-xs font-extrabold ${amtCls} tabular-nums whitespace-nowrap shrink-0">
@@ -1609,7 +1688,7 @@
             const totalEl = document.getElementById('type-tx-modal-total');
             totalEl.className = isMasuk ? 'font-extrabold text-sm tabular-nums text-emerald-600' : 'font-extrabold text-sm tabular-nums text-rose-600';
 
-            const filtered = transactions.filter(t => t.type === type).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const filtered = transactions.filter(t => t.type === type && !/piutang/i.test(String(t.category || ''))).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
             const total = filtered.reduce((s, t) => s + t.amount, 0);
             document.getElementById('type-tx-modal-list').innerHTML = filtered.length
                 ? filtered.map(tx => `
@@ -1676,7 +1755,8 @@
 
         function updateRecapPreviewStats() {
             const val = document.getElementById('recap-month-select').value;
-            const list = val === 'ALL' ? transactions : transactions.filter(t => (t.date || '').startsWith(val));
+            const baseList = transactions.filter(t => !isPiutangRecord(t.category, t.type));
+            const list = val === 'ALL' ? baseList : baseList.filter(t => (t.date || '').startsWith(val));
             const masuk = list.filter(t => t.type === 'masuk').reduce((s, t) => s + t.amount, 0);
             const keluar = list.filter(t => t.type === 'keluar').reduce((s, t) => s + t.amount, 0);
             document.getElementById('recap-preview-count').textContent = `${list.length} transaksi`;
@@ -1688,7 +1768,8 @@
         function printRecapReport() {
             const val = document.getElementById('recap-month-select').value;
             const periodTitle = val === 'ALL' ? 'Semua Periode' : formatMonthYearIndo(val);
-            const list = (val === 'ALL' ? transactions : transactions.filter(t => (t.date || '').startsWith(val)))
+            const baseList = transactions.filter(t => !isPiutangRecord(t.category, t.type));
+            const list = (val === 'ALL' ? baseList : baseList.filter(t => (t.date || '').startsWith(val)))
                 .slice()
                 .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
             const masuk = list.filter(t => t.type === 'masuk').reduce((s, t) => s + t.amount, 0);
