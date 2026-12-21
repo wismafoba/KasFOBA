@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kas FOBA - Pencatatan Keuangan WISMA FOBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f1f5f9;
+        }
+        /* Floating Glass Pill Bottom Nav Bar (Transparent Glassmorphism) */
+        .floating-pill-nav {
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.85), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+        }
+        .floating-nav-item {
+            transition: all 0.22s ease;
+            color: #475569;
+            border: 1px solid transparent;
+        }
+        .floating-nav-item.active {
+            background: linear-gradient(135deg, rgba(15, 118, 110, 0.9) 0%, rgba(5, 150, 105, 0.9) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 118, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .floating-nav-item:not(.active):hover {
+            color: #0f766e;
+            background: rgba(255, 255, 255, 0.45);
+        }
+        .glass-header {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .stat-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-1px);
+        }
+        .hero-teal-card {
+            background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+        }
+        .clean-card {
+            background: #ffffff;
+            border: 1px solid rgba(226, 232, 240, 0.85);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        }
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        input[type="date"],
+        input[type="month"] {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 14mm 15mm 15mm 15mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body > *:not(#recap-print-sheet) {
+                display: none !important;
+            }
+            #recap-print-sheet {
+                display: block !important;
+                position: static !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                width: 180mm !important;
+                max-width: 180mm !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                font-family: 'Inter', Arial, Helvetica, sans-serif !important;
+                line-height: 1.45 !important;
+            }
+            #recap-print-sheet * {
+                visibility: visible !important;
+            }
+            #recap-print-sheet table {
+                page-break-inside: auto;
+            }
+            #recap-print-sheet thead {
+                display: table-header-group;
+            }
+            #recap-print-sheet tfoot {
+                display: table-row-group;
+            }
+            #recap-print-sheet tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
