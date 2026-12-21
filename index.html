@@ -476,20 +476,20 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100">
-                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-2.5">
+                        <button type="button" onclick="openTypeTxModal('masuk')" class="text-left bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-100 hover:border-emerald-300 rounded-xl p-2.5 transition cursor-pointer active:scale-[0.98]">
                             <div class="flex items-center justify-between text-[10px] font-bold text-emerald-700">
                                 <span>Masuk</span>
                                 <span id="chart-income-pct" class="tabular-nums">0%</span>
                             </div>
                             <div id="chart-income-val" class="text-xs font-extrabold text-emerald-700 mt-1 tabular-nums">Rp 0</div>
-                        </div>
-                        <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-2.5">
+                        </button>
+                        <button type="button" onclick="openTypeTxModal('keluar')" class="text-left bg-rose-50/70 hover:bg-rose-100/80 border border-rose-100 hover:border-rose-300 rounded-xl p-2.5 transition cursor-pointer active:scale-[0.98]">
                             <div class="flex items-center justify-between text-[10px] font-bold text-rose-700">
                                 <span>Keluar</span>
                                 <span id="chart-expense-pct" class="tabular-nums">0%</span>
                             </div>
                             <div id="chart-expense-val" class="text-xs font-extrabold text-rose-700 mt-1 tabular-nums">Rp 0</div>
-                        </div>
+                        </button>
                     </div>
                 </div>
 
@@ -761,7 +761,7 @@
                             <span class="font-bold text-slate-900">1. Kebersihan Bibi</span>
                             <span id="rem-status-1" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 whitespace-nowrap">Belum</span>
                         </div>
-                        <div class="text-slate-600 mt-0.5">Tanggal 5 ke No. Rek Anak Bibi / Cash <span id="rem-detail-1" class="text-teal-700 font-medium"></span></div>
+                        <div class="text-slate-600 mt-0.5">Tanggal 5 ke No. Rek Anak Bibi / Cash <span id="rem-detail-1" class="hidden"></span></div>
                     </div>
                 </label>
 
@@ -772,7 +772,13 @@
                             <span class="font-bold text-slate-900">2. Wifi</span>
                             <span id="rem-status-2" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 whitespace-nowrap">Belum</span>
                         </div>
-                        <div class="text-slate-600 mt-0.5">Setiap tanggal 10 via Tokopedia: Biznet ID: <span class="font-semibold text-slate-800 select-all">1000140698</span> <span id="rem-detail-2" class="text-teal-700 font-medium"></span></div>
+                        <div class="text-slate-600 mt-0.5 leading-relaxed">
+                            Setiap tanggal 10 via Tokopedia: Biznet ID:
+                            <button type="button" onclick="copyNumberValue(event, '1000140698', 'Biznet ID')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-300 hover:border-teal-600 hover:bg-teal-50 text-slate-900 font-bold tabular-nums cursor-pointer transition">
+                                <span>1000140698</span><i class="fa-regular fa-copy text-[9px] text-teal-700"></i>
+                            </button>
+                            <span id="rem-detail-2" class="hidden"></span>
+                        </div>
                     </div>
                 </label>
 
@@ -783,7 +789,17 @@
                             <span class="font-bold text-slate-900">3. Sampah</span>
                             <span id="rem-status-3" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 whitespace-nowrap">Belum</span>
                         </div>
-                        <div class="text-slate-600 mt-0.5">Tanggal 15 ke No. Rek BCA <span class="font-semibold text-slate-800 select-all">7600457424</span> a.n Ridwan Saleh, Konfirmasi ke No. HP <span class="font-semibold text-slate-800 select-all">0895365416634</span> (Ridwan Saleh) <span id="rem-detail-3" class="text-teal-700 font-medium"></span></div>
+                        <div class="text-slate-600 mt-0.5 leading-relaxed">
+                            Tanggal 15 ke No. Rek BCA
+                            <button type="button" onclick="copyNumberValue(event, '7600457424', 'No. Rek BCA')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-300 hover:border-teal-600 hover:bg-teal-50 text-slate-900 font-bold tabular-nums cursor-pointer transition">
+                                <span>7600457424</span><i class="fa-regular fa-copy text-[9px] text-teal-700"></i>
+                            </button>
+                            a.n Ridwan Saleh, Konfirmasi ke No. HP
+                            <button type="button" onclick="copyNumberValue(event, '0895365416634', 'No. HP Ridwan Saleh')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-300 hover:border-teal-600 hover:bg-teal-50 text-slate-900 font-bold tabular-nums cursor-pointer transition">
+                                <span>0895365416634</span><i class="fa-regular fa-copy text-[9px] text-teal-700"></i>
+                            </button>
+                            (Ridwan Saleh) <span id="rem-detail-3" class="hidden"></span>
+                        </div>
                     </div>
                 </label>
 
@@ -794,17 +810,25 @@
                             <span class="font-bold text-slate-900">4. Listrik</span>
                             <span id="rem-status-4" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 whitespace-nowrap">Belum</span>
                         </div>
-                        <div class="text-slate-600 mt-0.5">Tanggal 20, No ID Pelanggan: <span class="font-semibold text-slate-800 select-all">541100027491</span>, <span class="font-semibold text-slate-800 select-all">541102640120</span>, dan <span class="font-semibold text-slate-800 select-all">541102461062</span> <span id="rem-detail-4" class="text-teal-700 font-medium"></span></div>
+                        <div class="text-slate-600 mt-0.5 leading-relaxed">
+                            Tanggal 20, No ID Pelanggan:
+                            <button type="button" onclick="copyNumberValue(event, '541100027491', 'ID Listrik 1')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-300 hover:border-teal-600 hover:bg-teal-50 text-slate-900 font-bold tabular-nums cursor-pointer transition">
+                                <span>541100027491</span><i class="fa-regular fa-copy text-[9px] text-teal-700"></i>
+                            </button>,
+                            <button type="button" onclick="copyNumberValue(event, '541102640120', 'ID Listrik 2')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-300 hover:border-teal-600 hover:bg-teal-50 text-slate-900 font-bold tabular-nums cursor-pointer transition">
+                                <span>541102640120</span><i class="fa-regular fa-copy text-[9px] text-teal-700"></i>
+                            </button>, dan
+                            <button type="button" onclick="copyNumberValue(event, '541102461062', 'ID Listrik 3')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white border border-slate-300 hover:border-teal-600 hover:bg-teal-50 text-slate-900 font-bold tabular-nums cursor-pointer transition">
+                                <span>541102461062</span><i class="fa-regular fa-copy text-[9px] text-teal-700"></i>
+                            </button>
+                            <span id="rem-detail-4" class="hidden"></span>
+                        </div>
                     </div>
                 </label>
             </div>
 
-            <div class="mt-4 flex gap-2.5">
-                <button type="button" onclick="copyReminderText()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 flex items-center justify-center gap-1.5 cursor-pointer">
-                    <i class="fa-regular fa-copy"></i>
-                    <span>Salin Reminder</span>
-                </button>
-                <button type="button" onclick="closeReminderModal()" class="flex-1 py-2.5 rounded-xl text-xs font-bold text-white bg-teal-800 hover:bg-teal-900 cursor-pointer">
+            <div class="mt-4">
+                <button type="button" onclick="closeReminderModal()" class="w-full py-2.5 rounded-xl text-xs font-bold text-white bg-teal-800 hover:bg-teal-900 cursor-pointer">
                     Tutup
                 </button>
             </div>
@@ -1744,13 +1768,43 @@
                 const ctx = canvas.getContext('2d');
                 if (!ctx) return;
 
+                const sliceLabelsPlugin = {
+                    id: 'sliceLabelsPlugin',
+                    afterDatasetsDraw(chart) {
+                        const { ctx: c, data } = chart;
+                        const meta = chart.getDatasetMeta(0);
+                        const vals = data.datasets[0]?.data || [];
+                        const sum = vals.reduce((a, b) => a + (Number(b) || 0), 0);
+                        if (!meta || !sum) return;
+
+                        c.save();
+                        meta.data.forEach((arc, idx) => {
+                            const val = Number(vals[idx] || 0);
+                            if (val <= 0) return;
+                            const pct = Math.round((val / sum) * 100);
+                            if (pct < 7) return;
+                            const pos = arc.tooltipPosition();
+                            c.font = '800 13px Inter, -apple-system, sans-serif';
+                            c.textAlign = 'center';
+                            c.textBaseline = 'middle';
+                            c.fillStyle = '#ffffff';
+                            c.shadowColor = 'rgba(15, 23, 42, 0.35)';
+                            c.shadowBlur = 4;
+                            c.fillText(`${pct}%`, pos.x, pos.y);
+                        });
+                        c.restore();
+                    }
+                };
+
                 cashflowChartInstance = new Chart(ctx, {
                     type: 'doughnut',
+                    plugins: [sliceLabelsPlugin],
                     data: {
                         labels: ['Uang Masuk', 'Uang Keluar'],
                         datasets: [{
                             data: [masuk, keluar],
                             backgroundColor: ['#10b981', '#f43f5e'],
+                            hoverBackgroundColor: ['#059669', '#e11d48'],
                             borderColor: '#ffffff',
                             borderWidth: 3
                         }]
@@ -1759,8 +1813,32 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         cutout: '62%',
+                        onHover(event, elements) {
+                            const target = event?.native?.target;
+                            if (target) target.style.cursor = elements.length ? 'pointer' : 'default';
+                        },
+                        onClick(event, elements) {
+                            if (!elements || !elements.length) return;
+                            const idx = elements[0].index;
+                            openTypeTxModal(idx === 0 ? 'masuk' : 'keluar');
+                        },
                         plugins: {
-                            legend: { position: 'bottom', labels: { font: { family: 'Inter', size: 11, weight: '600' } } }
+                            legend: {
+                                position: 'bottom',
+                                onClick(e, legendItem) {
+                                    openTypeTxModal(legendItem.index === 0 ? 'masuk' : 'keluar');
+                                },
+                                labels: { font: { family: 'Inter', size: 11, weight: '600' }, usePointStyle: true, padding: 14 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label(ctx) {
+                                        const val = Number(ctx.raw || 0);
+                                        const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+                                        return ` ${ctx.label}: ${formatRupiah(val)} (${pct}%) — Klik untuk detail`;
+                                    }
+                                }
+                            }
                         }
                     }
                 });
@@ -1789,15 +1867,15 @@
                 el.innerHTML = sorted.map(item => {
                     const pct = grandTotal > 0 ? Math.round((item.total / grandTotal) * 100) : 0;
                     return `
-                        <div class="space-y-1.5">
+                        <button type="button" onclick="openCategoryDetailModal('${type}', '${escapeHTML(item.name.replace(/'/g, "\\'"))}')" class="w-full text-left space-y-1.5 p-2 -mx-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group">
                             <div class="flex items-center justify-between text-xs gap-2">
-                                <span class="font-semibold text-slate-800 truncate">${escapeHTML(item.name)} <span class="text-[10px] text-slate-400">(${item.count}x)</span></span>
+                                <span class="font-semibold text-slate-800 group-hover:text-teal-700 truncate">${escapeHTML(item.name)} <span class="text-[10px] text-slate-400">(${item.count}x &bull; ${pct}%)</span></span>
                                 <span class="font-extrabold ${textCls} tabular-nums shrink-0">${formatRupiah(item.total)}</span>
                             </div>
                             <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
                                 <div class="h-full rounded-full ${barCls} transition-all duration-700" style="width:${Math.max(pct, 4)}%"></div>
                             </div>
-                        </div>
+                        </button>
                     `;
                 }).join('');
             };
@@ -1808,6 +1886,46 @@
         // =========================================================
         // MODAL TRANSAKSI, PIUTANG, & CETAK REKAP A4 (FORMAT MODERN)
         // =========================================================
+        function openCategoryDetailModal(type, categoryName) {
+            const modal = document.getElementById('type-tx-modal');
+            const isMasuk = type === 'masuk';
+            document.getElementById('type-tx-modal-title').textContent = `${isMasuk ? 'Pemasukan' : 'Pengeluaran'} • ${categoryName}`;
+            document.getElementById('type-tx-modal-total-label').textContent = `Total ${categoryName}`;
+
+            const iconWrap = document.getElementById('type-tx-modal-icon-wrap');
+            const iconEl = document.getElementById('type-tx-modal-icon');
+            if (iconWrap) iconWrap.className = isMasuk
+                ? 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100'
+                : 'w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100';
+            if (iconEl) iconEl.className = isMasuk ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up';
+
+            const totalEl = document.getElementById('type-tx-modal-total');
+            totalEl.className = isMasuk ? 'font-extrabold text-sm tabular-nums text-emerald-600' : 'font-extrabold text-sm tabular-nums text-rose-600';
+
+            const filtered = transactions.filter(t =>
+                t.type === type &&
+                !isPiutangRecord(t.category, t.type, t.title, t.note) &&
+                (t.category || 'Umum').trim() === categoryName
+            ).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            const total = filtered.reduce((s, t) => s + t.amount, 0);
+            document.getElementById('type-tx-modal-list').innerHTML = filtered.length
+                ? filtered.map(tx => `
+                    <div class="flex items-center justify-between gap-3 py-2.5">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(tx.title)}</div>
+                            <div class="text-[10px] text-slate-500">${formatDateIndo(tx.date)} &bull; ${escapeHTML(tx.category)}</div>
+                        </div>
+                        <div class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'} tabular-nums whitespace-nowrap">${isMasuk ? '+' : '-'}${formatRupiah(tx.amount)}</div>
+                    </div>
+                `).join('')
+                : `<div class="py-8 text-center text-xs text-slate-400">Belum ada data.</div>`;
+
+            totalEl.textContent = formatRupiah(total);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
         function openTypeTxModal(type) {
             const modal = document.getElementById('type-tx-modal');
             const isMasuk = type === 'masuk';
@@ -1925,15 +2043,13 @@
                 const prevMatches = expTxs.filter(t => (t.date || '').startsWith(prevYM));
 
                 if (currMatches.length > 0) {
-                    const sumCurr = currMatches.reduce((s, t) => s + (Number(t.amount) || 0), 0);
                     checks[id] = true;
-                    sources[id] = 'Terdeteksi bln ini';
-                    matchedInfo[id] = `• Terbayar ${currMatches.length}x (${formatRupiah(sumCurr)})`;
+                    sources[id] = '';
+                    matchedInfo[id] = '';
                 } else if (id === 1 && prevMatches.length > 0) {
-                    const sumPrev = prevMatches.reduce((s, t) => s + (Number(t.amount) || 0), 0);
                     checks[id] = true;
-                    sources[id] = 'Auto (bln lalu)';
-                    matchedInfo[id] = `• Dibayar bln lalu (${formatRupiah(sumPrev)})`;
+                    sources[id] = '';
+                    matchedInfo[id] = '';
                 }
             });
 
@@ -1994,12 +2110,16 @@
                         : 'p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3 cursor-pointer transition';
                 }
                 if (badge) {
-                    badge.textContent = sources[id] || (isChecked ? 'Selesai' : 'Belum');
-                    badge.className = isChecked
+                    const txt = sources[id] || '';
+                    badge.textContent = txt;
+                    badge.className = txt
                         ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap'
-                        : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600 whitespace-nowrap';
+                        : 'hidden';
                 }
-                if (det) det.textContent = details[id] || '';
+                if (det) {
+                    det.textContent = '';
+                    det.className = 'hidden';
+                }
             });
 
             const progEl = document.getElementById('reminder-progress-badge');
@@ -2036,6 +2156,33 @@
             if (!modal) return;
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        }
+
+        async function copyNumberValue(event, value, label = 'Nomor') {
+            if (event) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            const clean = String(value || '').trim();
+            if (!clean) return;
+            try {
+                await navigator.clipboard.writeText(clean);
+                showToast(`${label} (${clean}) disalin`);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = clean;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    showToast(`${label} (${clean}) disalin`);
+                } catch (err) {
+                    showToast('Gagal menyalin otomatis', 'info');
+                }
+                document.body.removeChild(ta);
+            }
         }
 
         async function copyReminderText() {
