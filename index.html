@@ -157,7 +157,7 @@
             0% { opacity: 0; transform: translateY(10px) scale(0.99); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .laporan-enter {
+        . {
             animation: laporanEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .laporan-pulse-ring {
@@ -185,35 +185,51 @@
                 transform: translateX(0);
             }
         }
-        .laporan-card-anim {
-            opacity: 0;
+            .transition-all duration-700 {
+                width: var(--target-width, 0%) !important;
+                transition: none !important;
+            }
+        }
+
+    
+                }
+
+    
+        @keyframes chartSweepEnter {
+            0% {
+                opacity: 0;
+                transform: scale(0.72) rotate(-135deg);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.03) rotate(6deg);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
+        }
+        #cashflowChart.chart-animate-open {
+            transform-origin: 50% 50%;
             will-change: transform, opacity;
+            animation: chartSweepEnter 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        .laporan-card-anim.is-animating {
-            animation: laporanCardEnter 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--card-delay, 0ms) forwards;
-        }
-        .laporan-row-anim {
-            opacity: 0;
-            will-change: transform, opacity;
-        }
-        .laporan-row-anim.is-animating {
-            animation: laporanRowEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--row-delay, 0ms) forwards;
-        }
-        .laporan-bar-fill {
+        .stick-bar-anim {
             width: 0% !important;
-            transition: width 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: width 0.92s cubic-bezier(0.22, 1, 0.36, 1);
             will-change: width;
         }
-        .laporan-bar-fill.is-expanded {
-            width: var(--target-width, 0%) !important;
+        .stick-bar-anim.is-expanded {
+            width: var(--stick-width, 0%) !important;
         }
         @media (prefers-reduced-motion: reduce) {
-            .laporan-card-anim, .laporan-row-anim {
-                opacity: 1 !important;
+            #cashflowChart.chart-animate-open {
                 animation: none !important;
+                transform: none !important;
+                opacity: 1 !important;
             }
-            .laporan-bar-fill {
-                width: var(--target-width, 0%) !important;
+            .stick-bar-anim {
+                width: var(--stick-width, 0%) !important;
                 transition: none !important;
             }
         }
@@ -575,7 +591,7 @@
             <!-- ================= TAB LAPORAN ================= -->
             <section id="section-laporan" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                 <!-- Grafik Donat Arus Kas -->
-                <div class="lg:col-span-5 clean-card laporan-card-anim rounded-3xl p-5 flex flex-col justify-between" style="--card-delay: 0ms;">
+                <div class="lg:col-span-5 clean-card rounded-3xl p-5 flex flex-col justify-between" style="--card-delay: 0ms;">
                     <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                         <div>
                             <h3 class="text-sm font-extrabold text-slate-900">Arus Kas Bulan Ini</h3>
@@ -612,7 +628,7 @@
 
                 <!-- Top Pemasukan & Top Pengeluaran -->
                 <div class="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div class="clean-card laporan-card-anim rounded-3xl p-5 flex flex-col" style="--card-delay: 90ms;">
+                    <div class="clean-card rounded-3xl p-5 flex flex-col" style="--card-delay: 90ms;">
                         <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                             <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center text-xs shrink-0">
                                 <i class="fa-solid fa-arrow-trend-up"></i>
@@ -627,7 +643,7 @@
                         </div>
                     </div>
 
-                    <div class="clean-card laporan-card-anim rounded-3xl p-5 flex flex-col" style="--card-delay: 170ms;">
+                    <div class="clean-card rounded-3xl p-5 flex flex-col" style="--card-delay: 170ms;">
                         <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                             <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center text-xs shrink-0">
                                 <i class="fa-solid fa-arrow-trend-down"></i>
@@ -1011,7 +1027,7 @@
         // =========================================================
         // KONFIGURASI API & CSV (Silakan ganti URL Web App Anda)
         // =========================================================
-        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbxssznZtmEIJSBPR4w_uWUQ5_tZjXZ7ibIOmed0YrLNuiDaeUbps75QQHHoPnFbvyLd/exec';
+        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbx8pwKwwlDt6s2jV1y07BT7R8QhJBO9pKo9vjZjLIu6cbl7hyvYnUh7ovvGfb0fUM-K/exec';
         const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSe0T3Q9QnHBcEFWsw3xTtsyVUOnEcFC1AqKcHqo20xlYVtnEvldbo8vXIg5imCj8DnQo3eiy4TrU4C/pub?gid=943561267&single=true&output=csv'; // Opsional: Isi link CSV Google Sheets terpublikasi
 
         const SESSION_KEY = 'kas_foba_auth_session_v1';
@@ -2041,6 +2057,10 @@
                     }
                 };
 
+                canvas.classList.remove('chart-animate-open');
+                void canvas.offsetWidth;
+                canvas.classList.add('chart-animate-open');
+
                 cashflowChartInstance = new Chart(ctx, {
                     type: 'doughnut',
                     plugins: [sliceLabelsPlugin],
@@ -2115,7 +2135,7 @@
                     el.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">${emptyMsg}</div>`;
                     return;
                 }
-                el.innerHTML = sorted.map(item => {
+                el.innerHTML = sorted.map((item, idx) => {
                     const pct = grandTotal > 0 ? Math.round((item.total / grandTotal) * 100) : 0;
                     return `
                         <button type="button" onclick="openCategoryDetailModal('${type}', '${escapeHTML(item.name.replace(/'/g, "\\'"))}')" class="w-full text-left space-y-1.5 p-2 -mx-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group">
@@ -2124,7 +2144,7 @@
                                 <span class="font-extrabold ${textCls} tabular-nums shrink-0">${formatRupiah(item.total)}</span>
                             </div>
                             <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                                <div class="h-full rounded-full ${barCls} transition-all duration-700" style="width:${Math.max(pct, 4)}%"></div>
+                                <div class="h-full rounded-full ${barCls} stick-bar-anim" data-stick-delay="${idx * 75}" style="--stick-width:${Math.max(pct, 4)}%;width:0%;"></div>
                             </div>
                         </button>
                     `;
@@ -2132,6 +2152,15 @@
             };
             renderList('top-income-list', 'masuk', totalMasuk, 'bg-emerald-500', 'text-emerald-600', 'Belum ada pemasukan.');
             renderList('top-expense-list', 'keluar', totalKeluar, 'bg-rose-500', 'text-rose-600', 'Belum ada pengeluaran.');
+            requestAnimationFrame(() => {
+                document.querySelectorAll('#section-laporan .stick-bar-anim').forEach((bar) => {
+                    const delay = Number(bar.getAttribute('data-stick-delay') || 0);
+                    setTimeout(() => {
+                        bar.style.transition = 'width 0.92s cubic-bezier(0.22, 1, 0.36, 1)';
+                        bar.classList.add('is-expanded');
+                    }, 60 + delay);
+                });
+            });
         }
 
         // =========================================================
@@ -2658,56 +2687,40 @@
         // NAVIGASI FLOATING BOTTOM BAR
         // =========================================================
         
-        function triggerLaporanAnimations(mMasuk, mKeluar) {
+                function triggerLaporanAnimations(mMasuk, mKeluar) {
             const secLap = document.getElementById('section-laporan');
-            if (!secLap) return;
+            const canvas = document.getElementById('cashflowChart');
+            const sticks = secLap ? secLap.querySelectorAll('.stick-bar-anim') : [];
 
-            const cards = secLap.querySelectorAll('.laporan-card-anim');
-            const rows = secLap.querySelectorAll('.laporan-row-anim');
-            const bars = secLap.querySelectorAll('.laporan-bar-fill');
-
-            cards.forEach(c => {
-                c.classList.remove('is-animating');
-                c.style.opacity = '0';
-            });
-            rows.forEach(r => {
-                r.classList.remove('is-animating');
-                r.style.opacity = '0';
-            });
-            bars.forEach(b => {
-                b.classList.remove('is-expanded');
-                b.style.transition = 'none';
-                b.style.width = '0%';
+            sticks.forEach((bar) => {
+                bar.classList.remove('is-expanded');
+                bar.style.transition = 'none';
+                bar.style.width = '0%';
             });
 
-            void secLap.offsetWidth;
+            if (canvas) {
+                canvas.classList.remove('chart-animate-open');
+                void canvas.offsetWidth;
+                requestAnimationFrame(() => {
+                    canvas.classList.add('chart-animate-open');
+                });
+            }
 
             requestAnimationFrame(() => {
-                cards.forEach(c => {
-                    c.style.opacity = '';
-                    c.classList.add('is-animating');
-                });
-                rows.forEach(r => {
-                    r.style.opacity = '';
-                    r.classList.add('is-animating');
-                });
-                bars.forEach(b => {
-                    const delay = Number(b.getAttribute('data-bar-delay') || 150);
+                sticks.forEach((bar) => {
+                    const delay = Number(bar.getAttribute('data-stick-delay') || 0);
                     setTimeout(() => {
-                        b.style.transition = 'width 0.78s cubic-bezier(0.22, 1, 0.36, 1)';
-                        b.classList.add('is-expanded');
-                    }, delay);
+                        bar.style.transition = 'width 0.92s cubic-bezier(0.22, 1, 0.36, 1)';
+                        bar.classList.add('is-expanded');
+                    }, 60 + delay);
                 });
             });
 
-            // Force Chart.js to replay full rotation animation from scratch
             if (cashflowChartInstance) {
                 cashflowChartInstance.destroy();
                 cashflowChartInstance = null;
             }
-            setTimeout(() => {
-                updateCashflowChart(mMasuk, mKeluar);
-            }, 90);
+            updateCashflowChart(mMasuk, mKeluar);
         }
 
         function switchBottomTab(tab) {
@@ -2723,9 +2736,9 @@
 
                 // Re-trigger interactive entrance animation on every click
                 if (secLap) {
-                    secLap.classList.remove('laporan-enter');
+                    
                     void secLap.offsetWidth;
-                    secLap.classList.add('laporan-enter');
+                    
                 }
 
                 // Refresh data & replay Chart.js entrance animation every time Laporan is pressed
