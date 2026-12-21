@@ -760,8 +760,9 @@
                     { id: 's7', date: `${ym}-20`, type: 'keluar', category: 'Listrik', title: 'Token Listrik Utama', note: 'PLN Prepaid', amount: 500000 }
                 ],
                 receivables: [
-                    { name: 'Rizky Pratama', amount: 250000, dueDate: '30 Des 2026' },
-                    { name: 'Fajar Ramadhan', amount: 150000, dueDate: '05 Jan 2027' }
+                    { name: 'Ferriansyah', amount: 10500000, dueDate: '5 Desember 2027' },
+                    { name: 'Anshar', amount: 500000, dueDate: '-' },
+                    { name: 'Bang Pan', amount: 500000, dueDate: '-' }
                 ]
             };
         }
@@ -769,10 +770,11 @@
         // =========================================================
         // FUNGSI BANTU UTAMA
         // =========================================================
-        function isPiutangRecord(category, type) {
+        function isPiutangRecord(category, type, title = '') {
             const c = String(category || '').trim().toLowerCase();
             const t = String(type || '').trim().toLowerCase();
-            return /piutang/.test(c) || /piutang/.test(t);
+            const d = String(title || '').trim().toLowerCase();
+            return /piutang/.test(c) || /piutang/.test(t) || /\bpiutang\b/.test(d);
         }
 
         function detectCSVDelimiter(sampleLine) {
@@ -946,7 +948,9 @@
                     const parsed = JSON.parse(rawTx);
                     if (Array.isArray(parsed) && parsed.length > 0) {
                         transactions = parsed;
-                        sheetReceivables = rawRec ? (JSON.parse(rawRec) || []) : [];
+                        const parsedRec = rawRec ? (JSON.parse(rawRec) || []) : [];
+                        const isOldDemoRec = parsedRec.length === 2 && parsedRec.some(r => r.name === 'Rizky Pratama');
+                        sheetReceivables = (parsedRec.length > 0 && !isOldDemoRec) ? parsedRec : getSampleData().receivables;
                         return true;
                     }
                 }
@@ -1385,8 +1389,12 @@
                     const idxNote = findCol(['catatan', 'note', 'memo'], hasTimestamp ? 6 : 5);
 
                     const idxBorrower = findCol(['nama peminjam', 'peminjam', 'borrower'], 8);
-                    const idxRecAmt = findCol(['nominal piutang'], 9);
-                    const idxDue = findCol(['jatuh tempo', 'due'], 10);
+                    const idxRecAmt = headers.findIndex((h, i) => i > idxBorrower && (h.includes('nominal') || h.includes('jumlah') || h.includes('piutang'))) >= 0
+                        ? headers.findIndex((h, i) => i > idxBorrower && (h.includes('nominal') || h.includes('jumlah') || h.includes('piutang')))
+                        : idxBorrower + 1;
+                    const idxDue = headers.findIndex((h, i) => i > idxBorrower && (h.includes('jatuh tempo') || h.includes('due'))) >= 0
+                        ? headers.findIndex((h, i) => i > idxBorrower && (h.includes('jatuh tempo') || h.includes('due')))
+                        : idxBorrower + 2;
 
                     const parsed = [];
                     const parsedReceivables = [];
