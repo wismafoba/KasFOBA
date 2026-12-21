@@ -747,7 +747,7 @@
         // =========================================================
         // KONFIGURASI API & CSV (Silakan ganti URL Web App Anda)
         // =========================================================
-        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbxGgl6RdSwx6XN1v5jZNR_njY4Zn97uCwk0xJn6uz13qYIFzoBEdsBSrYmCS0tdOLzV/exec';
+        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbxFzXSzxwQfb9ofw-55POPTFjMPwRKV4cuLWzLbSDn2PPeBmAW2lCblhK-rO6pjkwcv/exec';
         const GOOGLE_SHEET_CSV_URL = ''; // Opsional: Isi link CSV Google Sheets terpublikasi
 
         const SESSION_KEY = 'kas_foba_auth_session_v1';
@@ -1148,12 +1148,10 @@
                     startResendOtpCountdown(60);
                     return;
                 }
-                const res = await fetch(AUTH_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'request_reset', username: identifier, email: identifier })
-                });
-                const data = await res.json();
+                const data = await postAuthAction(
+                    ['request_reset', 'forgot_password', 'send_otp'],
+                    { username: identifier, email: identifier }
+                );
                 if (!data || !data.ok) {
                     setInlineAlert('forgot-alert', (data && data.message) || 'Gagal mengirim OTP.', 'error');
                     return;
@@ -1184,12 +1182,10 @@
                     startResendOtpCountdown(60);
                     return;
                 }
-                const res = await fetch(AUTH_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'request_reset', username: pendingResetIdentifier, email: pendingResetIdentifier })
-                });
-                const data = await res.json();
+                const data = await postAuthAction(
+                    ['request_reset', 'forgot_password', 'send_otp'],
+                    { username: pendingResetIdentifier, email: pendingResetIdentifier }
+                );
                 if (!data || !data.ok) {
                     setInlineAlert('forgot-alert', (data && data.message) || 'Gagal mengirim ulang OTP.', 'error');
                     btn.disabled = false;
@@ -1205,12 +1201,43 @@
             }
         }
 
+        async function postAuthAction(actions, payload = {}) {
+            const actionList = Array.isArray(actions) ? actions : [actions];
+            let lastData = null;
+            for (let i = 0; i < actionList.length; i++) {
+                const actionName = actionList[i];
+                const res = await fetch(AUTH_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ ...payload, action: actionName })
+                });
+                const text = await res.text();
+                let data = null;
+                try {
+                    data = JSON.parse(text);
+                } catch (e) {
+                    throw new Error('Respons server bukan JSON valid.');
+                }
+                lastData = data;
+                const msg = String((data && data.message) || '').toLowerCase();
+                const isUnknownAction = !data?.ok && (msg.includes('action tidak dikenal') || msg.includes('unknown action'));
+                if (!isUnknownAction || i === actionList.length - 1) {
+                    return data;
+                }
+            }
+            return lastData;
+        }
+
         async function handleResetPassword(event) {
             event.preventDefault();
-            const otp = (document.getElementById('reset-otp')?.value || '').trim();
+            const otp = (document.getElementById('reset-otp')?.value || '').trim().replace(/\s+/g, '');
             const newPassword = (document.getElementById('reset-new-password')?.value || '').trim();
             const confirmPassword = (document.getElementById('reset-confirm-password')?.value || '').trim();
 
+            if (!/^[0-9]{6}$/.test(otp)) {
+                setInlineAlert('forgot-alert', 'Masukkan kode OTP 6 digit yang valid.', 'error');
+                return;
+            }
             if (newPassword !== confirmPassword) {
                 setInlineAlert('forgot-alert', 'Konfirmasi password baru tidak cocok.', 'error');
                 return;
@@ -1220,6 +1247,7 @@
             const sp = document.getElementById('spinner-reset-password');
             if (btn) btn.disabled = true;
             if (sp) sp.classList.remove('hidden');
+            setInlineAlert('forgot-alert', '');
 
             try {
                 if (isAuthPlaceholder()) {
@@ -1228,18 +1256,17 @@
                     setInlineAlert('login-alert', 'Mode Demo: Password berhasil diperbarui. Silakan login.', 'success');
                     return;
                 }
-                const res = await fetch(AUTH_API_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'reset_password',
+                const data = await postAuthAction(
+                    ['reset_password', 'verify_otp_reset', 'confirm_reset', 'update_password'],
+                    {
                         username: pendingResetIdentifier,
                         email: pendingResetIdentifier,
                         otp,
-                        newPassword
-                    })
-                });
-                const data = await res.json();
+                        newPassword,
+                        new_password: newPassword,
+                        password: newPassword
+                    }
+                );
                 if (!data || !data.ok) {
                     setInlineAlert('forgot-alert', (data && data.message) || 'Kode OTP tidak valid atau kedaluwarsa.', 'error');
                     return;
@@ -1248,7 +1275,7 @@
                 setInlineAlert('login-alert', 'Password berhasil diubah! Silakan masuk dengan password baru Anda.', 'success');
                 showToast('Password berhasil diperbarui');
             } catch (err) {
-                setInlineAlert('forgot-alert', 'Gagal menyimpan password baru.', 'error');
+                setInlineAlert('forgot-alert', err?.message || 'Gagal menyimpan password baru.', 'error');
             } finally {
                 if (btn) btn.disabled = false;
                 if (sp) sp.classList.add('hidden');
