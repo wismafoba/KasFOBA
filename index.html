@@ -1626,7 +1626,7 @@
                         }
 
                         const amt = parseAmountIndo(cols[idxAmt] || '0');
-                        const rowTitle = (cols[idxTitle] || 'Transaksi Kas').trim() || 'Transaksi Kas';
+                        const rowTitle = (cols[idxTitle] || rawCat || 'Transaksi Kas').trim() || 'Transaksi Kas';
                         const rowNote = (cols[idxNote] || '').trim();
                         if (amt > 0) {
                             const isKeluar = /keluar|out|debit|expense|pengeluaran/i.test(rawType);
@@ -1758,7 +1758,7 @@
                 const badgeCls = isMasuk ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-rose-50 text-rose-700 border-rose-100';
                 const amtCls = isMasuk ? 'text-emerald-600' : 'text-rose-600';
                 const categoryLabel = (tx.category || 'Umum').trim() || 'Umum';
-                const subText = formatDateIndo(tx.date);
+                const subText = `${formatDateIndo(tx.date)} • ${escapeHTML(tx.title || categoryLabel)}`;
                 return `
                     <div class="flex items-center justify-between gap-3 py-2.5 px-1">
                         <div class="flex items-center gap-3 min-w-0">
@@ -1935,7 +1935,10 @@
         function openCategoryDetailModal(type, categoryName) {
             const modal = document.getElementById('type-tx-modal');
             const isMasuk = type === 'masuk';
+            const { currentYM } = getPeriodKeys();
             document.getElementById('type-tx-modal-title').textContent = `${isMasuk ? 'Pemasukan' : 'Pengeluaran'} • ${categoryName}`;
+            const subEl = document.getElementById('type-tx-modal-subtitle');
+            if (subEl) subEl.textContent = `Bulan Berjalan (${formatMonthYearIndo(currentYM)})`;
             document.getElementById('type-tx-modal-total-label').textContent = `Total ${categoryName}`;
 
             const iconWrap = document.getElementById('type-tx-modal-icon-wrap');
@@ -1950,6 +1953,7 @@
 
             const filtered = transactions.filter(t =>
                 t.type === type &&
+                (t.date || '').startsWith(currentYM) &&
                 !isPiutangRecord(t.category, t.type, t.title, t.note) &&
                 (t.category || 'Umum').trim() === categoryName
             ).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1959,8 +1963,8 @@
                 ? filtered.map(tx => `
                     <div class="flex items-center justify-between gap-3 py-2.5">
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(tx.title)}</div>
-                            <div class="text-[10px] text-slate-500">${formatDateIndo(tx.date)} &bull; ${escapeHTML(tx.category)}</div>
+                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML((tx.category || 'Umum').trim() || 'Umum')}</div>
+                            <div class="text-[10px] text-slate-500 truncate mt-0.5">${formatDateIndo(tx.date)} &bull; ${escapeHTML((tx.title || tx.category || 'Umum').trim())}</div>
                         </div>
                         <div class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'} tabular-nums whitespace-nowrap">${isMasuk ? '+' : '-'}${formatRupiah(tx.amount)}</div>
                     </div>
@@ -1975,7 +1979,10 @@
         function openTypeTxModal(type) {
             const modal = document.getElementById('type-tx-modal');
             const isMasuk = type === 'masuk';
+            const { currentYM } = getPeriodKeys();
             document.getElementById('type-tx-modal-title').textContent = isMasuk ? 'Detail Pemasukan' : 'Detail Pengeluaran';
+            const subEl = document.getElementById('type-tx-modal-subtitle');
+            if (subEl) subEl.textContent = `Bulan Berjalan (${formatMonthYearIndo(currentYM)})`;
             document.getElementById('type-tx-modal-total-label').textContent = isMasuk ? 'Total Pemasukan' : 'Total Pengeluaran';
 
             const iconWrap = document.getElementById('type-tx-modal-icon-wrap');
@@ -1988,14 +1995,14 @@
             const totalEl = document.getElementById('type-tx-modal-total');
             totalEl.className = isMasuk ? 'font-extrabold text-sm tabular-nums text-emerald-600' : 'font-extrabold text-sm tabular-nums text-rose-600';
 
-            const filtered = transactions.filter(t => t.type === type && !isPiutangRecord(t.category, t.type, t.title, t.note)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const filtered = transactions.filter(t => t.type === type && (t.date || '').startsWith(currentYM) && !isPiutangRecord(t.category, t.type, t.title, t.note)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
             const total = filtered.reduce((s, t) => s + t.amount, 0);
             document.getElementById('type-tx-modal-list').innerHTML = filtered.length
                 ? filtered.map(tx => `
                     <div class="flex items-center justify-between gap-3 py-2.5">
                         <div class="min-w-0">
-                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML(tx.title)}</div>
-                            <div class="text-[10px] text-slate-500">${formatDateIndo(tx.date)} &bull; ${escapeHTML(tx.category)}</div>
+                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML((tx.category || 'Umum').trim() || 'Umum')}</div>
+                            <div class="text-[10px] text-slate-500 truncate mt-0.5">${formatDateIndo(tx.date)} &bull; ${escapeHTML((tx.title || tx.category || 'Umum').trim())}</div>
                         </div>
                         <div class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'} tabular-nums whitespace-nowrap">${isMasuk ? '+' : '-'}${formatRupiah(tx.amount)}</div>
                     </div>
@@ -2073,27 +2080,31 @@
             const detectedCurr = { 1: false, 2: false, 3: false, 4: false };
 
             const matchers = {
-                1: /bibi|kebersihan/,
-                2: /wifi|biznet|internet|1000140698/,
-                3: /sampah|ridwan|7600457424/,
-                4: /listrik|pln|token|541100027491|541102640120|541102461062/
+                1: { catRx: /kebersihan|bibi/, textRx: /bibi|kebersihan/ },
+                2: { catRx: /bayar\s*wifi|wifi|biznet/, textRx: /wifi|biznet|internet|1000140698/ },
+                3: { catRx: /bayar\s*sampah|sampah/, textRx: /sampah|ridwan|7600457424/ },
+                4: { catRx: /bayar\s*listrik|listrik|pln/, textRx: /listrik|pln|token|541100027491|541102640120|541102461062/ }
             };
 
             Object.keys(matchers).forEach((keyStr) => {
                 const id = Number(keyStr);
-                const rx = matchers[id];
-                const expTxs = transactions.filter(t =>
-                    t.type === 'keluar' &&
-                    !isPiutangRecord(t.category, t.type, t.title, t.note) &&
-                    rx.test(`${t.title || ''} ${t.category || ''} ${t.note || ''}`.toLowerCase())
-                );
+                const { catRx, textRx } = matchers[id];
+                const expTxs = transactions.filter(t => {
+                    if (t.type !== 'keluar') return false;
+                    if (isPiutangRecord(t.category, t.type, t.title, t.note)) return false;
+                    const cat = String(t.category || '').toLowerCase().trim();
+                    const text = `${t.title || ''} ${t.category || ''} ${t.note || ''}`.toLowerCase();
+                    return catRx.test(cat) || textRx.test(text);
+                });
 
                 const currMatches = expTxs.filter(t => (t.date || '').startsWith(currentYM));
                 if (currMatches.length > 0) {
                     checks[id] = true;
                     detectedCurr[id] = true;
                     sources[id] = 'Terdeteksi';
-                    matchedInfo[id] = formatRupiah(currMatches.reduce((s, t) => s + (Number(t.amount) || 0), 0));
+                    const sumAmt = currMatches.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+                    const catNames = Array.from(new Set(currMatches.map(t => (t.category || '').trim()).filter(Boolean)));
+                    matchedInfo[id] = `${formatRupiah(sumAmt)}${catNames.length ? ' (' + catNames.join(', ') + ')' : ''}`;
                 }
             });
 
