@@ -157,42 +157,13 @@
             0% { opacity: 0; transform: translateY(10px) scale(0.99); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
         }
-        . {
+        .laporan-enter {
             animation: laporanEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .laporan-pulse-ring {
             box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25);
             transition: box-shadow 0.35s ease;
         }
-    
-        @keyframes laporanCardEnter {
-            0% {
-                opacity: 0;
-                transform: translateY(18px) scale(0.985);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-        @keyframes laporanRowEnter {
-            0% {
-                opacity: 0;
-                transform: translateX(-10px);
-            }
-            100% {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-            .transition-all duration-700 {
-                width: var(--target-width, 0%) !important;
-                transition: none !important;
-            }
-        }
-
-    
-                }
 
     
         @keyframes chartSweepEnter {
@@ -1027,12 +998,12 @@
         // =========================================================
         // KONFIGURASI API & CSV (Silakan ganti URL Web App Anda)
         // =========================================================
-        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbxssznZtmEIJSBPR4w_uWUQ5_tZjXZ7ibIOmed0YrLNuiDaeUbps75QQHHoPnFbvyLd/exec';
+        const AUTH_API_URL = 'https://script.google.com/macros/s/AKfycbx8pwKwwlDt6s2jV1y07BT7R8QhJBO9pKo9vjZjLIu6cbl7hyvYnUh7ovvGfb0fUM-K/exec';
         const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSe0T3Q9QnHBcEFWsw3xTtsyVUOnEcFC1AqKcHqo20xlYVtnEvldbo8vXIg5imCj8DnQo3eiy4TrU4C/pub?gid=943561267&single=true&output=csv'; // Opsional: Isi link CSV Google Sheets terpublikasi
 
         const SESSION_KEY = 'kas_foba_auth_session_v1';
-        const STORAGE_KEY = 'kas_foba_tx_cache_v1';
-        const RECEIVABLES_STORAGE_KEY = 'kas_foba_rec_cache_v1';
+        const STORAGE_KEY = 'kas_foba_tx_cache_v2';
+        const RECEIVABLES_STORAGE_KEY = 'kas_foba_rec_cache_v2';
         const BALANCE_HIDDEN_KEY = 'kas_foba_balance_hidden_v1';
 
         let transactions = [];
@@ -1134,23 +1105,72 @@
             return Number.isFinite(num) ? Math.round(num) : 0;
         }
 
-                function parseTimestampMs(raw) {
+        function parseTimestampMs(raw) {
             const s = String(raw || '').trim();
             if (!s) return 0;
-            // Format Indonesia: dd/mm/yyyy HH:mm:ss atau dd-mm-yyyy HH:mm:ss
-            const dmy = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
-            if (dmy) {
-                const y = Number(dmy[3]);
-                const m = Number(dmy[2]) - 1;
-                const d = Number(dmy[1]);
-                const hh = Number(dmy[4] || 0);
-                const mm = Number(dmy[5] || 0);
-                const ss = Number(dmy[6] || 0);
-                const dt = new Date(y, m, d, hh, mm, ss);
+
+            const monthMap = {
+                jan: 0, januari: 0, january: 0,
+                feb: 1, februari: 1, february: 1,
+                mar: 2, maret: 2, march: 2,
+                apr: 3, april: 3,
+                mei: 4, may: 4,
+                jun: 5, juni: 5, june: 5,
+                jul: 6, juli: 6, july: 6,
+                agu: 7, ags: 7, agustus: 7, august: 7,
+                sep: 8, sept: 8, september: 8,
+                okt: 9, oktober: 9, october: 9,
+                nov: 10, november: 10,
+                des: 11, desember: 11, december: 11
+            };
+
+            // 1. Format tanggal + waktu (dd/mm/yyyy HH:mm:ss atau dd/mm/yyyy HH.mm.ss atau yyyy-mm-dd HH:mm:ss)
+            const dmyTime = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})[\sT]+(\d{1,2})[:.](\d{1,2})(?:[:.](\d{1,2}))?(?:\s*(AM|PM))?(?:\s*(WIB|WITA|WIT))?$/i);
+            if (dmyTime) {
+                let hh = Number(dmyTime[4] || 0);
+                const ap = (dmyTime[7] || '').toUpperCase();
+                if (ap === 'PM' && hh < 12) hh += 12;
+                if (ap === 'AM' && hh === 12) hh = 0;
+                const dt = new Date(
+                    Number(dmyTime[3]),
+                    Number(dmyTime[2]) - 1,
+                    Number(dmyTime[1]),
+                    hh,
+                    Number(dmyTime[5] || 0),
+                    Number(dmyTime[6] || 0)
+                );
                 return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
             }
-            const parsed = Date.parse(s);
-            return Number.isNaN(parsed) ? 0 : parsed;
+
+            // 2. Format Indonesia teks: "20 Des 2026 14:30:00" atau "20 Desember 2026"
+            const idMonth = s.match(/^(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})(?:[\s,]+(\d{1,2})[:.](\d{1,2})(?:[:.](\d{1,2}))?)?$/);
+            if (idMonth) {
+                const m = monthMap[idMonth[2].toLowerCase()];
+                if (m !== undefined) {
+                    const dt = new Date(
+                        Number(idMonth[3]),
+                        m,
+                        Number(idMonth[1]),
+                        Number(idMonth[4] || 0),
+                        Number(idMonth[5] || 0),
+                        Number(idMonth[6] || 0)
+                    );
+                    return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+                }
+            }
+
+            // 3. ISO / Date.parse fallback
+            const normalizedIso = s.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2}(?::\d{2})?)$/, '$1T$2');
+            const parsed = Date.parse(normalizedIso);
+            if (!Number.isNaN(parsed)) return parsed;
+
+            // 4. Tanggal saja dd/mm/yyyy
+            const dmyOnly = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+            if (dmyOnly) {
+                const dt = new Date(Number(dmyOnly[3]), Number(dmyOnly[2]) - 1, Number(dmyOnly[1]));
+                return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+            }
+            return 0;
         }
 
         function normalizeDateISO(raw) {
@@ -1814,7 +1834,11 @@
                     const idxAmt = findCol(['nominal', 'jumlah', 'amount', 'rp'], hasTimestamp ? 5 : 4);
                     const idxNote = findCol(['catatan', 'note', 'memo'], hasTimestamp ? 6 : 5);
 
-                    const idxTimestamp = findCol(['cap waktu', 'timestamp'], hasTimestamp ? 0 : -1);
+                    const idxTimestamp = headers.findIndex(h => {
+                        const clean = h.replace(/\s+/g, ' ').trim();
+                        return clean === 'cap waktu' || clean.includes('cap waktu') || clean.includes('timestamp') || clean.includes('waktu input');
+                    });
+                    const effectiveTsIdx = idxTimestamp >= 0 ? idxTimestamp : (hasTimestamp ? 0 : -1);
                     const idxBorrower = findCol(['nama peminjam', 'peminjam', 'borrower'], 8);
                     const idxRecAmt = findCol(['nominal piutang'], 9);
                     const idxDue = findCol(['jatuh tempo', 'due'], 10);
@@ -1865,12 +1889,14 @@
                         const rowNote = (cols[idxNote] || '').trim();
                         if (amt > 0) {
                             const isKeluar = /keluar|out|debit|expense|pengeluaran/i.test(rawType);
-                            const rawTs = idxTimestamp >= 0 ? (cols[idxTimestamp] || '').trim() : '';
-                            const tsMs = parseTimestampMs(rawTs) || (parseTimestampMs(normalizeDateISO(cols[idxDate] || '')) + i);
+                            const rawTs = effectiveTsIdx >= 0 ? (cols[effectiveTsIdx] || '').trim() : '';
+                            const capWaktuMs = parseTimestampMs(rawTs);
+                            const tsMs = capWaktuMs || (parseTimestampMs(normalizeDateISO(cols[idxDate] || '')) + i);
                             parsed.push({
                                 id: `csv_${i}`,
                                 rowIndex: i,
                                 timestamp: rawTs,
+                                capWaktuMs,
                                 tsMs,
                                 date: normalizeDateISO(cols[idxDate] || ''),
                                 type: isKeluar ? 'keluar' : 'masuk',
@@ -1985,12 +2011,19 @@
                 const matchText = !query || `${tx.title} ${tx.category} ${tx.note}`.toLowerCase().includes(query);
                 return matchType && matchMonth && matchCat && matchText;
             }).sort((a, b) => {
-                const aMs = a.tsMs || parseTimestampMs(a.timestamp) || parseTimestampMs(a.date);
-                const bMs = b.tsMs || parseTimestampMs(b.timestamp) || parseTimestampMs(b.date);
-                if (bMs !== aMs) return bMs - aMs;
-                const dCmp = (b.date || '').localeCompare(a.date || '');
-                if (dCmp !== 0) return dCmp;
-                return (b.rowIndex || 0) - (a.rowIndex || 0);
+                const aCap = parseTimestampMs(a.timestamp) || (typeof a.capWaktuMs === 'number' ? a.capWaktuMs : 0);
+                const bCap = parseTimestampMs(b.timestamp) || (typeof b.capWaktuMs === 'number' ? b.capWaktuMs : 0);
+                if (aCap > 0 || bCap > 0) {
+                    if (bCap !== aCap) return bCap - aCap;
+                }
+
+                const aDateMs = parseTimestampMs(a.date);
+                const bDateMs = parseTimestampMs(b.date);
+                if (bDateMs !== aDateMs) return bDateMs - aDateMs;
+
+                const aRow = typeof a.rowIndex === 'number' ? a.rowIndex : Number(String(a.id || '').replace(/\D+/g, '')) || 0;
+                const bRow = typeof b.rowIndex === 'number' ? b.rowIndex : Number(String(b.id || '').replace(/\D+/g, '')) || 0;
+                return bRow - aRow;
             });
 
             if (badgeEl) badgeEl.textContent = `${filtered.length} transaksi`;
@@ -2719,7 +2752,7 @@
         // NAVIGASI FLOATING BOTTOM BAR
         // =========================================================
         
-                function triggerLaporanAnimations(mMasuk, mKeluar) {
+        function triggerLaporanAnimations(mMasuk, mKeluar) {
             const secLap = document.getElementById('section-laporan');
             const canvas = document.getElementById('cashflowChart');
             const sticks = secLap ? secLap.querySelectorAll('.stick-bar-anim') : [];
@@ -2768,9 +2801,9 @@
 
                 // Re-trigger interactive entrance animation on every click
                 if (secLap) {
-                    
+                    secLap.classList.remove('laporan-enter');
                     void secLap.offsetWidth;
-                    
+                    secLap.classList.add('laporan-enter');
                 }
 
                 // Refresh data & replay Chart.js entrance animation every time Laporan is pressed
