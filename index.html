@@ -216,10 +216,41 @@
                 <div class="hero-teal-card stat-card relative overflow-hidden text-white rounded-3xl p-5 sm:p-6 shadow-xl shadow-teal-900/15 border border-teal-700/40 flex flex-col justify-between">
                     <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none"></div>
                     <div class="absolute -left-10 -bottom-12 w-36 h-36 rounded-full bg-teal-300/10 blur-xl pointer-events-none"></div>
+                    <!-- Watermark Logo WISMA FOBA (Efek Saturasi Pudar dari Bawah ke Atas) -->
+                    <div class="absolute -right-3 -top-3 w-36 h-44 sm:w-44 sm:h-52 opacity-20 pointer-events-none select-none"
+                         style="-webkit-mask-image: linear-gradient(to top, transparent 5%, black 85%); mask-image: linear-gradient(to top, transparent 5%, black 85%);">
+                        <svg class="w-full h-full" viewBox="0 0 240 296" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M12 10 H228 V84 H12 Z" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+                            <rect x="20" y="18" width="200" height="58" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+                            <text x="120" y="61" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-weight="900" font-size="37" letter-spacing="0.5" fill="#FFFFFF">WISMA FOBA</text>
+                            <path d="M12 92 H228 V215 C228 232 204 242 178 256 C152 270 132 288 120 288 C108 288 88 270 62 256 C36 242 12 232 12 215 Z" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+                            <path d="M20 100 H220 V212 C220 225 198 234 173 248 C148 261 130 278 120 278 C110 278 92 261 67 248 C42 234 20 225 20 212 Z" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round"/>
+                            <g transform="translate(0, -4)">
+                                <path d="M81 114 C97 114 111 118 120 124 C129 118 143 114 159 114 V162 C143 162 129 166 120 172 C111 166 97 162 81 162 Z" fill="#FFFFFF"/>
+                                <path d="M86 120 C99 120 111 123 118 128 V164 C111 159 99 156 86 156 Z" fill="#0f766e"/>
+                                <path d="M154 120 C141 120 129 123 122 128 V164 C129 159 141 156 154 156 Z" fill="#0f766e"/>
+                            </g>
+                            <g>
+                                <path d="M74 126 C64 121 43 133 38 148 C34 160 47 167 52 176 C54 181 55 186 56 190 L67 177 C63 171 57 162 59 152 C61 143 72 139 76 134 C79 131 77 128 74 126 Z" fill="#FFFFFF"/>
+                                <path d="M67 177 L56 190 L52 197 L66 198 L119 258 L81 182 Z" fill="#FFFFFF" opacity="0.85"/>
+                            </g>
+                            <g transform="translate(240, 0) scale(-1, 1)">
+                                <path d="M74 126 C64 121 43 133 38 148 C34 160 47 167 52 176 C54 181 55 186 56 190 L67 177 C63 171 57 162 59 152 C61 143 72 139 76 134 C79 131 77 128 74 126 Z" fill="#FFFFFF"/>
+                                <path d="M67 177 L56 190 L52 197 L66 198 L119 258 L81 182 Z" fill="#FFFFFF" opacity="0.85"/>
+                            </g>
+                        </svg>
+                    </div>
 
                     <div class="relative z-10">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-semibold text-teal-100/90 tracking-wide">Saldo Kas Berjalan</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-teal-100/90 tracking-wide">Saldo Kas Berjalan</span>
+                                <button type="button" onclick="toggleBalanceVisibility()" id="btn-toggle-balance"
+                                    class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-teal-50 transition cursor-pointer"
+                                    title="Buka / Tutup Sensor Saldo" aria-label="Buka atau tutup sensor saldo">
+                                    <i id="icon-toggle-balance" class="fa-regular fa-eye text-[11px]"></i>
+                                </button>
+                            </div>
                             <span id="summary-period-badge-balance" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-teal-50 border border-white/20 whitespace-nowrap shrink-0">Bulan Ini</span>
                         </div>
                         <h2 id="summary-balance" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-white mt-1.5">Rp 0</h2>
@@ -690,6 +721,7 @@
         const STORAGE_KEY = 'kas_wisma_foba_csv_cache_v3';
         const RECEIVABLES_STORAGE_KEY = 'kas_wisma_foba_receivables_cache_v1';
         const PIN_STORAGE_KEY = 'kas_wisma_foba_pin_cache_v1';
+        const BALANCE_HIDDEN_KEY = 'kas_wisma_foba_balance_hidden_v1';
 
         let transactions = [];
         let sheetReceivables = [];
@@ -697,15 +729,44 @@
         let cashflowChartInstance = null;
         let isSyncing = false;
         let currentRecapPeriodType = 'monthly';
+        let isBalanceHidden = false;
+        let lastRunningBalance = 0;
+        let lastMonthlyIncome = 0;
+        let lastMonthlyExpense = 0;
 
-        // --- FORMATTER ---
+        // --- TOGGLE SENSOR SALDO ---
+        function updateBalanceDisplay() {
+            const balEl = document.getElementById('summary-balance');
+            const incEl = document.getElementById('summary-income');
+            const expEl = document.getElementById('summary-expense');
+            const iconEl = document.getElementById('icon-toggle-balance');
+            const hiddenText = 'Rp •••••••';
+            if (balEl) {
+                balEl.textContent = isBalanceHidden ? hiddenText : formatRupiah(lastRunningBalance);
+            }
+            if (incEl) {
+                incEl.textContent = isBalanceHidden ? hiddenText : formatRupiah(lastMonthlyIncome);
+            }
+            if (expEl) {
+                expEl.textContent = isBalanceHidden ? hiddenText : formatRupiah(lastMonthlyExpense);
+            }
+            if (iconEl) {
+                iconEl.className = isBalanceHidden ? 'fa-regular fa-eye-slash text-[11px]' : 'fa-regular fa-eye text-[11px]';
+            }
+        }
+
+        function toggleBalanceVisibility() {
+            isBalanceHidden = !isBalanceHidden;
+            try {
+                localStorage.setItem(BALANCE_HIDDEN_KEY, isBalanceHidden ? '1' : '0');
+            } catch (e) {}
+            updateBalanceDisplay();
+        }
+
         function formatRupiah(amount) {
-            return new Intl.NumberFormat('id-ID', {
-                style: 'currency',
-                currency: 'IDR',
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0
-            }).format(amount || 0);
+            const num = Number(amount) || 0;
+            const formatted = Math.abs(Math.round(num)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            return (num < 0 ? '-Rp ' : 'Rp ') + formatted;
         }
 
         function formatDateIndo(dateStr) {
@@ -1271,12 +1332,13 @@
             };
 
             setText('summary-period-badge-balance', currentPeriodText);
-            setText('summary-balance', formatRupiah(runningBalance));
+            lastRunningBalance = runningBalance;
+            lastMonthlyIncome = totalMasuk;
+            lastMonthlyExpense = totalKeluar;
+            updateBalanceDisplay();
             setText('total-tx-count', String(countMasuk + countKeluar));
 
-            setText('summary-income', formatRupiah(totalMasuk));
             setText('income-count', String(countMasuk));
-            setText('summary-expense', formatRupiah(totalKeluar));
             setText('expense-count', String(countKeluar));
 
             setText('summary-receivable', formatRupiah(totalPiutang));
@@ -2243,6 +2305,7 @@
                 document.body.removeChild(link);
                 showToast('Pesan disalin & membuka WhatsApp...');
             } catch (err) {
+                console.warn('Gagal membuka WhatsApp otomatis:', err);
                 showToast('Pesan laporan disalin! Silakan tempel di WhatsApp', 'info');
             }
         }
@@ -2250,17 +2313,12 @@
         function buildRecapA4HTML(list, periodTitle) {
             let masuk = 0, keluar = 0, piutang = 0;
             const catMap = {};
-
             list.forEach(t => {
                 if (t.type === 'masuk') masuk += t.amount;
                 else if (t.type === 'keluar') keluar += t.amount;
                 else if (t.type === 'piutang' && t.status !== 'lunas') piutang += t.amount;
-
-                const jenisText = t.type === 'masuk' ? 'UANG MASUK' : t.type === 'keluar' ? 'UANG KELUAR' : 'PIUTANG';
-                const key = `${jenisText} — ${t.category}`;
-                if (!catMap[key]) {
-                    catMap[key] = { count: 0, total: 0, type: t.type };
-                }
+                const key = `${t.type === 'masuk' ? 'Masuk' : t.type === 'keluar' ? 'Keluar' : 'Piutang'} • ${t.category || 'Umum'}`;
+                if (!catMap[key]) catMap[key] = { count: 0, total: 0 };
                 catMap[key].count += 1;
                 catMap[key].total += t.amount;
             });
@@ -2561,6 +2619,11 @@
         document.addEventListener('DOMContentLoaded', () => {
             const yearNowEl = document.getElementById('year-now');
             if (yearNowEl) yearNowEl.textContent = new Date().getFullYear();
+
+            try {
+                isBalanceHidden = localStorage.getItem(BALANCE_HIDDEN_KEY) === '1';
+            } catch (e) {}
+            updateBalanceDisplay();
 
             startLiveClock();
 
