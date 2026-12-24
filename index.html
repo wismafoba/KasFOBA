@@ -161,20 +161,17 @@
         }
 
     
-        @keyframes donutSpin360 {
+        @keyframes chartFadeIn {
             0% {
-                opacity: 0.25;
-                transform: rotate(-360deg) scale(0.92);
+                opacity: 0;
             }
             100% {
                 opacity: 1;
-                transform: rotate(0deg) scale(1);
             }
         }
         #cashflowChart.chart-animate-open {
-            will-change: transform, opacity;
-            transform-origin: 50% 50%;
-            animation: donutSpin360 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: opacity;
+            animation: chartFadeIn 0.25s ease-out forwards;
         }
         @keyframes centerPopEnter {
             0% {
@@ -2170,9 +2167,44 @@
                 void canvas.offsetWidth;
                 canvas.classList.add('chart-animate-open');
 
+                const sweepPlugin = {
+                    id: 'clockwiseSweepRevealPlugin',
+                    beforeDatasetsDraw(chart, _args, pluginOpts) {
+                        const progress = (pluginOpts && typeof pluginOpts.progress === 'number') ? pluginOpts.progress : 1;
+                        if (progress >= 0.999) return;
+                        const area = chart.chartArea;
+                        if (!area) return;
+                        const cx = (area.left + area.right) / 2;
+                        const cy = (area.top + area.bottom) / 2;
+                        const radius = Math.max(area.right - area.left, area.bottom - area.top) * 1.25;
+                        const startAngle = -Math.PI / 2;
+                        const endAngle = startAngle + (Math.PI * 2 * progress);
+
+                        const { ctx: c } = chart;
+                        c.save();
+                        c.beginPath();
+                        c.moveTo(cx, cy);
+                        c.arc(cx, cy, radius, startAngle, endAngle, false);
+                        c.closePath();
+                        c.clip();
+                    },
+                    afterDatasetsDraw(chart, _args, pluginOpts) {
+                        const progress = (pluginOpts && typeof pluginOpts.progress === 'number') ? pluginOpts.progress : 1;
+                        if (progress >= 0.999) return;
+                        chart.ctx.restore();
+                    }
+                };
+
+                const sweepState = { progress: 0 };
+                let sweepRafId = null;
+                if (canvas.__sweepRafId) {
+                    cancelAnimationFrame(canvas.__sweepRafId);
+                    canvas.__sweepRafId = null;
+                }
+
                 cashflowChartInstance = new Chart(ctx, {
                     type: 'doughnut',
-                    plugins: [sliceLabelsPlugin],
+                    plugins: [sweepPlugin, sliceLabelsPlugin],
                     data: {
                         labels: ['Uang Masuk', 'Uang Keluar'],
                         datasets: [{
@@ -2188,19 +2220,8 @@
                         maintainAspectRatio: false,
                         cutout: '62%',
                         rotation: -90,
-                        animation: {
-                            duration: 1100,
-                            easing: 'easeOutCubic',
-                            animateRotate: true,
-                            animateScale: false
-                        },
-                        animations: {
-                            circumference: {
-                                duration: 1100,
-                                easing: 'easeOutCubic',
-                                from: 0
-                            }
-                        },
+                        animation: false,
+                        animations: false,
                         onHover(event, elements) {
                             const target = event?.native?.target;
                             if (target) target.style.cursor = elements.length ? 'pointer' : 'default';
@@ -2238,6 +2259,7 @@
                             openTypeTxModal(idx === 0 ? 'masuk' : 'keluar');
                         },
                         plugins: {
+                            clockwiseSweepRevealPlugin: sweepState,
                             legend: {
                                 position: 'bottom',
                                 onClick(e, legendItem) {
@@ -2257,6 +2279,26 @@
                         }
                     }
                 });
+                const durationMs = 1150;
+                const startTime = performance.now();
+                const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+                const stepSweep = (now) => {
+                    if (!cashflowChartInstance || cashflowChartInstance.canvas !== canvas) return;
+                    const rawT = Math.min(1, (now - startTime) / durationMs);
+                    sweepState.progress = easeOutCubic(rawT);
+                    cashflowChartInstance.update('none');
+                    if (rawT < 1) {
+                        sweepRafId = requestAnimationFrame(stepSweep);
+                        canvas.__sweepRafId = sweepRafId;
+                    } else {
+                        sweepState.progress = 1;
+                        canvas.__sweepRafId = null;
+                        cashflowChartInstance.update('none');
+                    }
+                };
+                sweepRafId = requestAnimationFrame(stepSweep);
+                canvas.__sweepRafId = sweepRafId;
             } catch (err) {
                 console.warn('Gagal merender grafik Chart.js:', err);
             }
@@ -2813,6 +2855,7 @@
             });
 
             if (canvas) {
+                canvas.style.transform = 'none';
                 canvas.style.animation = 'none';
                 canvas.classList.remove('chart-animate-open');
                 void canvas.offsetWidth;
@@ -2832,6 +2875,10 @@
                 });
             });
 
+            if (canvas && canvas.__sweepRafId) {
+                cancelAnimationFrame(canvas.__sweepRafId);
+                canvas.__sweepRafId = null;
+            }
             if (cashflowChartInstance) {
                 cashflowChartInstance.destroy();
                 cashflowChartInstance = null;
