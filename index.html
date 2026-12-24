@@ -161,24 +161,17 @@
         }
 
     
-        @keyframes chartSweepEnter {
+        @keyframes chartFadeIn {
             0% {
                 opacity: 0;
-                transform: scale(0.72) rotate(-135deg);
-            }
-            65% {
-                opacity: 1;
-                transform: scale(1.03) rotate(6deg);
             }
             100% {
                 opacity: 1;
-                transform: scale(1) rotate(0deg);
             }
         }
         #cashflowChart.chart-animate-open {
-            transform-origin: 50% 50%;
-            will-change: transform, opacity;
-            animation: chartSweepEnter 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: opacity;
+            animation: chartFadeIn 0.35s ease-out forwards;
         }
         @keyframes centerPopEnter {
             0% {
@@ -1252,26 +1245,33 @@
         }
 
         function getTransactionIcon(tx) {
-            const cat = `${tx.category || ''}`.toLowerCase();
+            const cat = `${tx.category || ''}`.toLowerCase().trim();
             const text = `${tx.category || ''} ${tx.title || ''} ${tx.note || ''}`.toLowerCase();
-            
-            // 1. Prioritas berdasarkan kategori spesifik
-            if (/sosial|bantuan|sumbangan|donasi|infak|sedekah|doa|bencana|zakat|yatim|duka/.test(text)) return 'fa-solid fa-hand-holding-heart';
-            if (/konsumsi|rapat|makan|minum|snack|kopi|nasi|belanja|dapur/.test(text)) return 'fa-solid fa-utensils';
-            if (/parkir|mobil|motor|kendaraan/.test(cat) || /member parkir/.test(text)) return 'fa-solid fa-car';
-            if (/air|pdam|galon/.test(text)) return 'fa-solid fa-droplet';
-            if (/wifi|internet|biznet|kuota|pulsa/.test(text)) return 'fa-solid fa-wifi';
-            if (/listrik|pln|token/.test(text)) return 'fa-solid fa-bolt';
-            if (/sampah/.test(text)) return 'fa-solid fa-trash-can';
-            if (/kebersihan|bibi|sabun|pel/.test(text)) return 'fa-solid fa-broom';
-            if (/atk|perlengkapan|alat|tulis|kertas|print|fotokopi|fotocopy|tinta/.test(text)) return 'fa-solid fa-paperclip';
-            if (/perbaikan|servis|service|maintenance|bangunan|tukang|lampu|kran/.test(text)) return 'fa-solid fa-screwdriver-wrench';
-            if (/transport|bensin|bbm|ojek|gojek|grab|tol/.test(text)) return 'fa-solid fa-gas-pump';
-            if (/kas rutin|iuran|setoran/.test(text)) return 'fa-solid fa-wallet';
-            if (/gaji|honor|upah|insentif/.test(text)) return 'fa-solid fa-money-bill-wave';
-            if (/sewa|kontrak|kost|kamar/.test(text)) return 'fa-solid fa-house-user';
-            if (/obat|kesehatan|medis|apotek|rs|dokter/.test(text)) return 'fa-solid fa-kit-medical';
-            
+
+            // Pemetaan eksak / spesifik untuk seluruh kategori daftar Kas FOBA
+            if (/pelunasan\s*piutang|piutang\s*lainnya|pinjaman\s*anggota|talangan\s*kegiatan|piutang|pinjaman|talangan/.test(cat)) return 'fa-solid fa-hand-holding-dollar';
+            if (/perlengkapan\s*&\s*atk|\batk\b|perlengkapan|alat\s*tulis|kertas|print|fotokopi|fotocopy|tinta|materai/.test(cat)) return 'fa-solid fa-paperclip';
+            if (/sosial\s*&\s*bantuan|donasi\s*\/\s*sumbangan|bantuan|santunan|sumbangan|donasi|infak|sedekah|zakat/.test(cat)) return 'fa-solid fa-hand-holding-heart';
+            if (/yasinan\s*rutin|yasinan|pengajian|doa|tahlil/.test(cat)) return 'fa-solid fa-book-open';
+            if (/konsumsi\s*&\s*rapat|konsumsi|rapat|makan|minum|snack|kopi|nasi/.test(cat)) return 'fa-solid fa-utensils';
+            if (/member\s*parkir|parkir|mobil|motor|kendaraan/.test(cat)) return 'fa-solid fa-car';
+            if (/air\s*pedagang|\bair\b|pdam|galon/.test(cat)) return 'fa-solid fa-droplet';
+            if (/wifi|internet|biznet|kuota|pulsa/.test(cat)) return 'fa-solid fa-wifi';
+            if (/listrik|pln|token/.test(cat)) return 'fa-solid fa-bolt';
+            if (/sampah/.test(cat)) return 'fa-solid fa-trash-can';
+            if (/kebersihan|bibi|sabun|sapu/.test(cat)) return 'fa-solid fa-broom';
+            if (/kegiatan\s*\/\s*acara|dana\s*kegiatan|acara|event|kegiatan/.test(cat)) return 'fa-solid fa-calendar-check';
+            if (/operasional/.test(cat)) return 'fa-solid fa-building-columns';
+            if (/masuk\s*kamar|penghuni|sewa|kontrak|kost|kamar/.test(cat)) return 'fa-solid fa-house-user';
+            if (/tunggakan\s*iuran|iuran\s*anggota|kas\s*rutin|iuran|setoran/.test(cat)) return 'fa-solid fa-wallet';
+            if (/pemasukan\s*lainnya/.test(cat)) return 'fa-solid fa-circle-plus';
+            if (/pengeluaran\s*lainnya/.test(cat)) return 'fa-solid fa-circle-minus';
+
+            // Fallback ke isi teks/keterangan bila kategori umum
+            if (/\b(paku|baut|palu|cat|kunci|perbaikan|servis|maintenance|tukang|lampu|kran)\b/.test(text)) return 'fa-solid fa-screwdriver-wrench';
+            if (/\b(atk|perlengkapan|print|fotokopi|tinta)\b/.test(text)) return 'fa-solid fa-paperclip';
+            if (/\b(bantuan|santunan|donasi|sumbangan)\b/.test(text)) return 'fa-solid fa-hand-holding-heart';
+
             return tx.type === 'masuk' ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up';
         }
 
@@ -2152,6 +2152,7 @@
                         meta.data.forEach((arc, idx) => {
                             const val = Number(vals[idx] || 0);
                             if (val <= 0) return;
+                            if (!arc.circumference || arc.circumference < 0.25) return;
                             const pct = Math.round((val / sum) * 100);
                             if (pct < 7) return;
                             const pos = arc.tooltipPosition();
@@ -2189,10 +2190,17 @@
                         maintainAspectRatio: false,
                         cutout: '62%',
                         animation: {
-                            duration: 900,
-                            easing: 'easeOutQuart',
+                            duration: 1100,
+                            easing: 'easeOutCubic',
                             animateRotate: true,
-                            animateScale: true
+                            animateScale: false
+                        },
+                        animations: {
+                            circumference: {
+                                duration: 1100,
+                                easing: 'easeOutCubic',
+                                from: 0
+                            }
                         },
                         onHover(event, elements) {
                             const target = event?.native?.target;
@@ -2275,7 +2283,7 @@
                 el.innerHTML = sorted.map((item, idx) => {
                     const pct = grandTotal > 0 ? Math.round((item.total / grandTotal) * 100) : 0;
                     return `
-                        <button type="button" onclick="openCategoryDetailModal('${type}', '${escapeHTML(item.name.replace(/'/g, "\\'"))}')" class="w-full text-left space-y-1.5 p-2 -mx-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group">
+                        <button type="button" data-cat-type="${type}" data-cat-name="${escapeHTML(item.name)}" onclick="openCategoryDetailModal(this.dataset.catType, this.dataset.catName)" class="w-full text-left space-y-1.5 p-2 -mx-2 rounded-xl hover:bg-slate-50 transition cursor-pointer group">
                             <div class="flex items-center justify-between text-xs gap-2">
                                 <span class="font-semibold text-slate-800 group-hover:text-teal-700 truncate">${escapeHTML(item.name)} <span class="text-[10px] text-slate-400">(${item.count}x)</span></span>
                                 <span class="font-extrabold ${textCls} tabular-nums shrink-0">${formatRupiah(item.total)}</span>
@@ -2303,92 +2311,73 @@
         // =========================================================
         // MODAL TRANSAKSI, PIUTANG, & CETAK REKAP A4 (FORMAT MODERN)
         // =========================================================
-        function openCategoryDetailModal(type, categoryName) {
+                function renderTypeTxModal(type, title, totalLabel, predicate) {
             const modal = document.getElementById('type-tx-modal');
+            if (!modal) return;
             const isMasuk = type === 'masuk';
             const { currentYM } = getPeriodKeys();
-            document.getElementById('type-tx-modal-title').textContent = `${isMasuk ? 'Pemasukan' : 'Pengeluaran'} • ${categoryName}`;
-            const subEl = document.getElementById('type-tx-modal-subtitle');
-            if (subEl) subEl.textContent = `Bulan Berjalan (${formatMonthYearIndo(currentYM)})`;
-            document.getElementById('type-tx-modal-total-label').textContent = `Total ${categoryName}`;
 
+            const titleEl = document.getElementById('type-tx-modal-title');
+            const subEl = document.getElementById('type-tx-modal-subtitle');
+            const totalLabelEl = document.getElementById('type-tx-modal-total-label');
             const iconWrap = document.getElementById('type-tx-modal-icon-wrap');
             const iconEl = document.getElementById('type-tx-modal-icon');
+            const totalEl = document.getElementById('type-tx-modal-total');
+            const listEl = document.getElementById('type-tx-modal-list');
+
+            if (titleEl) titleEl.textContent = title;
+            if (subEl) subEl.textContent = `Bulan Berjalan (${formatMonthYearIndo(currentYM)})`;
+            if (totalLabelEl) totalLabelEl.textContent = totalLabel;
+
             if (iconWrap) iconWrap.className = isMasuk
                 ? 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100'
                 : 'w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100';
             if (iconEl) iconEl.className = isMasuk ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up';
+            if (totalEl) totalEl.className = isMasuk ? 'font-extrabold text-sm tabular-nums text-emerald-600' : 'font-extrabold text-sm tabular-nums text-rose-600';
 
-            const totalEl = document.getElementById('type-tx-modal-total');
-            totalEl.className = isMasuk ? 'font-extrabold text-sm tabular-nums text-emerald-600' : 'font-extrabold text-sm tabular-nums text-rose-600';
-
-            const filtered = transactions.filter(t =>
-                t.type === type &&
-                (t.date || '').startsWith(currentYM) &&
-                !isPiutangRecord(t.category, t.type, t.title, t.note) &&
-                (t.category || 'Umum').trim() === categoryName
-            ).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const filtered = transactions
+                .filter(t => t.type === type && (t.date || '').startsWith(currentYM) && !isPiutangRecord(t.category, t.type, t.title, t.note) && predicate(t))
+                .slice()
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
             const total = filtered.reduce((s, t) => s + t.amount, 0);
-            document.getElementById('type-tx-modal-list').innerHTML = filtered.length
-                ? filtered.map(tx => `
-                    <div class="flex items-center justify-between gap-3 py-2.5">
-                        <div class="min-w-0">
-                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML((tx.category || 'Umum').trim() || 'Umum')}</div>
-                            <div class="text-[10px] text-slate-500 truncate mt-0.5">${formatDateIndo(tx.date)} &bull; ${escapeHTML((tx.title || tx.category || 'Umum').trim())}</div>
+            if (listEl) {
+                listEl.innerHTML = filtered.length
+                    ? filtered.map(tx => `
+                        <div class="flex items-center justify-between gap-3 py-2.5">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML((tx.category || 'Umum').trim() || 'Umum')}</div>
+                                <div class="text-[10px] text-slate-500 truncate mt-0.5">${formatDateIndo(tx.date)} &bull; ${escapeHTML((tx.title || tx.category || 'Umum').trim())}</div>
+                            </div>
+                            <div class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'} tabular-nums whitespace-nowrap">${isMasuk ? '+' : '-'}${formatRupiah(tx.amount)}</div>
                         </div>
-                        <div class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'} tabular-nums whitespace-nowrap">${isMasuk ? '+' : '-'}${formatRupiah(tx.amount)}</div>
-                    </div>
-                `).join('')
-                : `<div class="py-8 text-center text-xs text-slate-400">Belum ada data.</div>`;
-
-            totalEl.textContent = formatRupiah(total);
+                    `).join('')
+                    : `<div class="py-8 text-center text-xs text-slate-400">Belum ada data.</div>`;
+            }
+            if (totalEl) totalEl.textContent = formatRupiah(total);
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+        }
+
+        function openCategoryDetailModal(type, categoryName) {
+            const isMasuk = type === 'masuk';
+            const cleanCat = String(categoryName || '').trim();
+            renderTypeTxModal(
+                type,
+                `${isMasuk ? 'Pemasukan' : 'Pengeluaran'} • ${cleanCat}`,
+                `Total ${cleanCat}`,
+                t => (t.category || 'Umum').trim() === cleanCat
+            );
         }
 
         function openTypeTxModal(type) {
-            const modal = document.getElementById('type-tx-modal');
             const isMasuk = type === 'masuk';
-            const { currentYM } = getPeriodKeys();
-            document.getElementById('type-tx-modal-title').textContent = isMasuk ? 'Detail Pemasukan' : 'Detail Pengeluaran';
-            const subEl = document.getElementById('type-tx-modal-subtitle');
-            if (subEl) subEl.textContent = `Bulan Berjalan (${formatMonthYearIndo(currentYM)})`;
-            document.getElementById('type-tx-modal-total-label').textContent = isMasuk ? 'Total Pemasukan' : 'Total Pengeluaran';
-
-            const iconWrap = document.getElementById('type-tx-modal-icon-wrap');
-            const iconEl = document.getElementById('type-tx-modal-icon');
-            if (iconWrap) iconWrap.className = isMasuk
-                ? 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100'
-                : 'w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100';
-            if (iconEl) iconEl.className = isMasuk ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up';
-
-            const totalEl = document.getElementById('type-tx-modal-total');
-            totalEl.className = isMasuk ? 'font-extrabold text-sm tabular-nums text-emerald-600' : 'font-extrabold text-sm tabular-nums text-rose-600';
-
-            const filtered = transactions.filter(t => t.type === type && (t.date || '').startsWith(currentYM) && !isPiutangRecord(t.category, t.type, t.title, t.note)).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-            const total = filtered.reduce((s, t) => s + t.amount, 0);
-            document.getElementById('type-tx-modal-list').innerHTML = filtered.length
-                ? filtered.map(tx => `
-                    <div class="flex items-center justify-between gap-3 py-2.5">
-                        <div class="min-w-0">
-                            <div class="text-xs font-bold text-slate-800 truncate">${escapeHTML((tx.category || 'Umum').trim() || 'Umum')}</div>
-                            <div class="text-[10px] text-slate-500 truncate mt-0.5">${formatDateIndo(tx.date)} &bull; ${escapeHTML((tx.title || tx.category || 'Umum').trim())}</div>
-                        </div>
-                        <div class="text-xs font-extrabold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'} tabular-nums whitespace-nowrap">${isMasuk ? '+' : '-'}${formatRupiah(tx.amount)}</div>
-                    </div>
-                `).join('')
-                : `<div class="py-8 text-center text-xs text-slate-400">Belum ada data.</div>`;
-
-            totalEl.textContent = formatRupiah(total);
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeTypeTxModal() {
-            const modal = document.getElementById('type-tx-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            renderTypeTxModal(
+                type,
+                isMasuk ? 'Detail Pemasukan' : 'Detail Pengeluaran',
+                isMasuk ? 'Total Pemasukan' : 'Total Pengeluaran',
+                () => true
+            );
         }
 
         function openReceivableModal() {
@@ -2417,6 +2406,7 @@
 
         function openRecapModal() {
             const sel = document.getElementById('recap-month-select');
+            if (!sel) return;
             const months = Array.from(new Set(transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean))).sort((a, b) => b.localeCompare(a));
             sel.innerHTML = months.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(formatMonthYearIndo(m))}</option>`).join('') + `<option value="ALL">Semua Periode</option>`;
             updateRecapPreviewStats();
@@ -2444,7 +2434,7 @@
         const BIBI_PREV_SEED_PERIOD = '2026-12';
 
         function detectReminderAutoState() {
-            const { currentYM, prevYM } = getPeriodKeys();
+            const { currentYM } = getPeriodKeys();
             const checks = { 1: false, 2: false, 3: false, 4: false };
             const sources = { 1: 'Belum', 2: 'Belum', 3: 'Belum', 4: 'Belum' };
             const matchedInfo = { 1: '', 2: '', 3: '', 4: '' };
@@ -2622,7 +2612,7 @@
         }
 
         function updateRecapPreviewStats() {
-            const val = document.getElementById('recap-month-select').value;
+            const val = document.getElementById('recap-month-select')?.value || 'ALL';
             const baseList = transactions.filter(t => !isPiutangRecord(t.category, t.type, t.title, t.note));
             const list = val === 'ALL' ? baseList : baseList.filter(t => (t.date || '').startsWith(val));
             const masuk = list.filter(t => t.type === 'masuk').reduce((s, t) => s + t.amount, 0);
@@ -2634,7 +2624,7 @@
         }
 
         function printRecapReport() {
-            const val = document.getElementById('recap-month-select').value;
+            const val = document.getElementById('recap-month-select')?.value || 'ALL';
             const periodTitle = val === 'ALL' ? 'Semua Periode' : formatMonthYearIndo(val);
             const baseList = transactions.filter(t => !isPiutangRecord(t.category, t.type, t.title, t.note));
             const list = (val === 'ALL' ? baseList : baseList.filter(t => (t.date || '').startsWith(val)))
@@ -2907,6 +2897,14 @@
             const existingSession = getStoredSession();
             if (existingSession) {
                 unlockDashboard(existingSession);
+            }
+
+            if (GOOGLE_SHEET_CSV_URL) {
+                setInterval(() => {
+                    if (currentUser && document.visibilityState === 'visible') {
+                        syncFromGoogleSheet(false);
+                    }
+                }, 5 * 60 * 1000);
             }
         });
     </script>
