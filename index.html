@@ -152,17 +152,12 @@
             }
         }
 
-
         @keyframes laporanEnter {
             0% { opacity: 0; transform: translateY(10px) scale(0.99); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         .laporan-enter {
             animation: laporanEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        .laporan-pulse-ring {
-            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.25);
-            transition: box-shadow 0.35s ease;
         }
 
     
@@ -1257,13 +1252,26 @@
         }
 
         function getTransactionIcon(tx) {
-            const text = `${tx.title || ''} ${tx.category || ''} ${tx.note || ''}`.toLowerCase();
+            const cat = `${tx.category || ''}`.toLowerCase();
+            const text = `${tx.category || ''} ${tx.title || ''} ${tx.note || ''}`.toLowerCase();
+            
+            // 1. Prioritas berdasarkan kategori spesifik
+            if (/sosial|bantuan|sumbangan|donasi|infak|sedekah|doa|bencana|zakat|yatim|duka/.test(text)) return 'fa-solid fa-hand-holding-heart';
+            if (/konsumsi|rapat|makan|minum|snack|kopi|nasi|belanja|dapur/.test(text)) return 'fa-solid fa-utensils';
+            if (/parkir|mobil|motor|kendaraan/.test(cat) || /member parkir/.test(text)) return 'fa-solid fa-car';
             if (/air|pdam|galon/.test(text)) return 'fa-solid fa-droplet';
-            if (/wifi|internet|biznet/.test(text)) return 'fa-solid fa-wifi';
+            if (/wifi|internet|biznet|kuota|pulsa/.test(text)) return 'fa-solid fa-wifi';
             if (/listrik|pln|token/.test(text)) return 'fa-solid fa-bolt';
-            if (/sampah|kebersihan|bibi/.test(text)) return 'fa-solid fa-broom';
-            if (/sumbangan|donasi|infak/.test(text)) return 'fa-solid fa-hand-holding-heart';
+            if (/sampah/.test(text)) return 'fa-solid fa-trash-can';
+            if (/kebersihan|bibi|sabun|pel/.test(text)) return 'fa-solid fa-broom';
+            if (/atk|perlengkapan|alat|tulis|kertas|print|fotokopi|fotocopy|tinta/.test(text)) return 'fa-solid fa-paperclip';
+            if (/perbaikan|servis|service|maintenance|bangunan|tukang|lampu|kran/.test(text)) return 'fa-solid fa-screwdriver-wrench';
+            if (/transport|bensin|bbm|ojek|gojek|grab|tol/.test(text)) return 'fa-solid fa-gas-pump';
             if (/kas rutin|iuran|setoran/.test(text)) return 'fa-solid fa-wallet';
+            if (/gaji|honor|upah|insentif/.test(text)) return 'fa-solid fa-money-bill-wave';
+            if (/sewa|kontrak|kost|kamar/.test(text)) return 'fa-solid fa-house-user';
+            if (/obat|kesehatan|medis|apotek|rs|dokter/.test(text)) return 'fa-solid fa-kit-medical';
+            
             return tx.type === 'masuk' ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up';
         }
 
@@ -1821,10 +1829,6 @@
         // SINKRONISASI CSV GOOGLE SHEETS
         // =========================================================
         async function syncFromGoogleSheet(manual = false) {
-            const icon = document.getElementById('sync-icon');
-            const label = document.getElementById('sync-label');
-            if (icon) icon.classList.add('fa-spin');
-            if (label && manual) label.textContent = 'Sync...';
 
             try {
                 if (!GOOGLE_SHEET_CSV_URL) {
@@ -1957,8 +1961,6 @@
                 renderApp();
                 if (manual) showToast('Offline: menggunakan data cache lokal', 'info');
             } finally {
-                if (icon) icon.classList.remove('fa-spin');
-                if (label) label.textContent = 'Sinkron';
             }
         }
 
@@ -1994,7 +1996,6 @@
             const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
             setText('summary-period-badge', periodText);
             setText('recent-tx-period-label', periodText);
-            setText('chart-period-badge', periodText);
             setText('chart-period-badge-lap', periodText);
             setText('total-tx-count', String(cMasuk + cKeluar));
             setText('income-count', String(cMasuk));
@@ -2002,29 +2003,10 @@
             setText('summary-receivable', formatRupiah(totalPiutang));
             setText('receivable-count', String(sheetReceivables.length));
 
-            populateTransactionFilters();
             renderRecentTransactionsFiltered();
             updateCashflowChart(mMasuk, mKeluar);
             renderTopCategories(monthlyTxs, mMasuk, mKeluar);
             renderReminderUI();
-        }
-
-        function populateTransactionFilters() {
-            const catSel = document.getElementById('tx-category-filter');
-            if (catSel) {
-                const prev = catSel.value || 'ALL';
-                const cats = Array.from(new Set(transactions.filter(t => !isPiutangRecord(t.category, t.type, t.title, t.note)).map(t => (t.category || 'Umum').trim()))).sort();
-                catSel.innerHTML = `<option value="ALL">Semua Kategori</option>` + cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
-                catSel.value = cats.includes(prev) ? prev : 'ALL';
-            }
-
-            const monthSel = document.getElementById('tx-month-filter');
-            if (monthSel) {
-                const prev = monthSel.value || 'ALL';
-                const months = Array.from(new Set(transactions.map(t => (t.date || '').slice(0, 7)).filter(Boolean))).sort((a, b) => b.localeCompare(a));
-                monthSel.innerHTML = `<option value="ALL">Semua Bulan</option>` + months.map(m => `<option value="${escapeHTML(m)}">${escapeHTML(formatMonthYearIndo(m))}</option>`).join('');
-                monthSel.value = months.includes(prev) ? prev : 'ALL';
-            }
         }
 
         function renderRecentTransactionsFiltered() {
@@ -2500,7 +2482,7 @@
             if (!detectedCurr[1] && currentYM <= BIBI_PREV_SEED_PERIOD) {
                 checks[1] = true;
                 sources[1] = 'Auto (periode lalu)';
-                matchedInfo[1] = `Dibayar periode sebelumnya (${formatMonthYearIndo(prevYM)})`;
+                matchedInfo[1] = `Dibayar periode sebelumnya (Desember 2026)`;
             }
 
             return { currentYM, checks, sources, matchedInfo, detectedCurr };
@@ -2636,25 +2618,6 @@
                     showToast('Gagal menyalin otomatis', 'info');
                 }
                 document.body.removeChild(ta);
-            }
-        }
-
-        async function copyReminderText() {
-            const { currentYM, checks } = loadReminderChecksForPeriod(getPeriodKeys().currentYM);
-            const mark = (id) => (checks[id] ? '[x]' : '[ ]');
-            const text = [
-                `Reminder Rutin Bulanan WISMA FOBA (${formatMonthYearIndo(currentYM)}):`,
-                `*Pengeluaran Rutin (${formatMonthYearIndo(currentYM)}):*`,
-                `${mark(1)} Kebersihan FOBA: tanggal 5 ke No. Rek 7600237386 a.n Andi Tarmono (Anak Bibi) / Cash`,
-                `${mark(2)} Wifi FOBA: tanggal 10 via Tokopedia: Biznet ID: 1000140698`,
-                `${mark(3)} Sampah FOBA: tanggal 15 ke No. Rek BCA 7600457424 a.n Ridwan Saleh, Konfirmasi ke No. HP 0895365416634 (Ridwan Saleh)`,
-                `${mark(4)} Listrik FOBA: tanggal 20, No ID Pelanggan: 541100027491 (Asrama), 541102640120 (Musholla), dan 541102461062 (Sekret TIM)`
-            ].join('\n');
-            try {
-                await navigator.clipboard.writeText(text);
-                showToast('Teks reminder berhasil disalin');
-            } catch (e) {
-                showToast('Gagal menyalin otomatis, silakan blok teks secara manual', 'info');
             }
         }
 
