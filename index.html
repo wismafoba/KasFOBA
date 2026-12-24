@@ -161,17 +161,20 @@
         }
 
     
-        @keyframes chartFadeIn {
+        @keyframes donutSpin360 {
             0% {
-                opacity: 0;
+                opacity: 0.25;
+                transform: rotate(-360deg) scale(0.92);
             }
             100% {
                 opacity: 1;
+                transform: rotate(0deg) scale(1);
             }
         }
         #cashflowChart.chart-animate-open {
-            will-change: opacity;
-            animation: chartFadeIn 0.35s ease-out forwards;
+            will-change: transform, opacity;
+            transform-origin: 50% 50%;
+            animation: donutSpin360 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         @keyframes centerPopEnter {
             0% {
@@ -210,11 +213,6 @@
             width: var(--stick-width, 0%) !important;
         }
         @media (prefers-reduced-motion: reduce) {
-            #cashflowChart.chart-animate-open {
-                animation: none !important;
-                transform: none !important;
-                opacity: 1 !important;
-            }
             .stick-bar-anim {
                 width: var(--stick-width, 0%) !important;
                 transition: none !important;
@@ -744,7 +742,7 @@
     <!-- Modal Detail Transaksi Masuk / Keluar -->
     <div id="type-tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs modal-backdrop-fit no-print" onclick="closeTypeTxModal()">
         <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border border-slate-100 flex flex-col max-h-[72dvh] sm:max-h-[560px] overflow-hidden" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 shrink-0">
+            <div class="relative z-10 flex items-center justify-between gap-2 pb-3 border-b border-slate-100 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <div id="type-tx-modal-icon-wrap" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
                         <i id="type-tx-modal-icon" class="fa-solid fa-arrow-down"></i>
@@ -754,7 +752,7 @@
                         <p id="type-tx-modal-subtitle" class="text-[11px] text-slate-500">Bulan Berjalan</p>
                     </div>
                 </div>
-                <button type="button" onclick="closeTypeTxModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs cursor-pointer">
+                <button type="button" id="type-tx-modal-close-btn" onclick="event.stopPropagation(); closeTypeTxModal();" aria-label="Tutup modal" class="relative z-20 shrink-0 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 flex items-center justify-center text-sm cursor-pointer touch-manipulation">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -2189,6 +2187,7 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         cutout: '62%',
+                        rotation: -90,
                         animation: {
                             duration: 1100,
                             easing: 'easeOutCubic',
@@ -2368,6 +2367,13 @@
                 `Total ${cleanCat}`,
                 t => (t.category || 'Umum').trim() === cleanCat
             );
+        }
+
+        function closeTypeTxModal() {
+            const modal = document.getElementById('type-tx-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function openTypeTxModal(type) {
@@ -2807,8 +2813,10 @@
             });
 
             if (canvas) {
+                canvas.style.animation = 'none';
                 canvas.classList.remove('chart-animate-open');
                 void canvas.offsetWidth;
+                canvas.style.animation = '';
                 requestAnimationFrame(() => {
                     canvas.classList.add('chart-animate-open');
                 });
@@ -2905,6 +2913,14 @@
                         syncFromGoogleSheet(false);
                     }
                 }, 5 * 60 * 1000);
+            }
+            const closeBtn = document.getElementById('type-tx-modal-close-btn');
+            if (closeBtn) {
+                closeBtn.addEventListener('pointerup', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    closeTypeTxModal();
+                });
             }
         });
     </script>
